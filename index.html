@@ -1,0 +1,4196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controladores OZONO TRADE TECHNOLOGY</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Librerías de Firebase (App + Cloud Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-surface: #131c31;
+      --bg-elevated: #19243d;
+      --border-soft: #25334f;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent-primary: #06b6d4;
+      --accent-primary-hover: #0891b2;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #0b1120 100%);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Pantalla de acceso */
+    #auth-gate {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #162544 0%, #0b1120 70%);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #auth-gate.hidden-gate {
+      display: none;
+    }
+
+    /* Barra superior oscura de alto contraste */
+    .top-navbar {
+      background: #0f172a;
+      border-bottom: 2px solid var(--accent-primary);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Tarjeta principal oscura */
+    .panel-card {
+      background: var(--bg-surface);
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-soft);
+    }
+
+    /* Sub-tarjetas sinóptico con mayor presencia */
+    .synoptic-box {
+      background: var(--bg-elevated);
+      border-radius: 14px;
+      border: 1px solid #2c3d5e;
+      padding: 20px 14px;
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .synoptic-box:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-primary);
+      box-shadow: 0 10px 22px rgba(6, 182, 212, 0.14);
+    }
+
+    /* Píldoras de lectura ppm ampliadas */
+    .ppm-pill {
+      background: rgba(6, 182, 212, 0.16);
+      color: #67e8f9;
+      font-weight: 800;
+      border-radius: 9999px;
+      padding: 8px 18px;
+      font-size: 1.05rem;
+      width: 100%;
+      text-align: center;
+      border: 1px solid rgba(34, 211, 238, 0.42);
+      transition: all 0.2s ease;
+    }
+    .ppm-pill.disabled-probe {
+      background: #1e293b;
+      color: #94a3b8;
+      border-color: #334155;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    /* Filas alternas tabla principal */
+    .equipo-row:nth-child(odd) {
+      background-color: #131c31;
+    }
+    .equipo-row:nth-child(even) {
+      background-color: #18233d;
+    }
+    .equipo-row:hover {
+      background-color: #1f3052 !important;
+      cursor: pointer;
+    }
+
+    /* Tabla densa de registros */
+    .logs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .logs-table th {
+      background: #1e2b47;
+      color: #f1f5f9;
+      font-weight: 700;
+      border: 1px solid #33466b;
+      padding: 5px 6px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .logs-table td {
+      border: 1px solid #24334f;
+      padding: 4px 6px;
+      text-align: center;
+      white-space: nowrap;
+      color: #cbd5e1;
+    }
+    .logs-table tr:nth-child(even) {
+      background-color: #172138;
+    }
+
+    /* Inputs tipo píldora de consignas */
+    .consigna-pill-input {
+      background: #0d1526;
+      border: 1px solid #324466;
+      border-radius: 9999px;
+      padding: 6px 16px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #f1f5f9;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .consigna-pill-input:focus {
+      background: #111c33;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+    }
+
+    /* Inputs formulario modal */
+    .modal-input {
+      background: #0d1526;
+      border: 1px solid #324466;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #f8fafc;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, opacity 0.2s, box-shadow 0.2s;
+    }
+    .modal-input:focus {
+      background: #111c33;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+    }
+    .modal-input:disabled {
+      background: #1e293b;
+      color: #64748b;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    /* Botones navegación superior */
+    .nav-pill-btn {
+      background: #19243d;
+      border: 1px solid #2f4266;
+      border-radius: 9999px;
+      padding: 6px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #67e8f9;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .nav-pill-btn:hover {
+      background: #223254;
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+    .nav-pill-btn.primary {
+      background: var(--accent-primary);
+      color: #061220;
+      border-color: var(--accent-primary);
+    }
+    .nav-pill-btn.primary:hover {
+      background: #22d3ee;
+      color: #061220;
+    }
+
+    /* Días de la semana seleccionables en Consignas */
+    .day-chip {
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 6px;
+      border-radius: 5px;
+      transition: all 0.15s ease;
+    }
+    .day-chip.active {
+      background-color: var(--accent-primary);
+      color: #061220;
+      font-weight: 800;
+    }
+    .day-chip.inactive {
+      color: #64748b;
+    }
+
+    /* Modal backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9990;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 9999;
+      border: 1px solid #263654;
+      border-left: 4px solid #22d3ee;
+    }
+
+    /* Menú desplegable de descarga de registros */
+    .download-menu-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 290px;
+      background: #131c31;
+      border: 1px solid #2f4266;
+      border-radius: 12px;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
+      padding: 6px;
+      z-index: 60;
+      display: none;
+    }
+    .download-menu-dropdown.open {
+      display: block;
+    }
+    .download-menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .download-menu-item:hover {
+      background-color: #1f3052;
+      color: #67e8f9;
+    }
+    .download-menu-section-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      padding: 6px 10px 3px 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA DE INICIO DE SESIÓN (USUARIO Y CONTRASEÑA) -->
+  <div id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="login-heading">
+    <div class="bg-[#131c31] rounded-2xl max-w-md w-full p-8 shadow-2xl border border-[#25334f]">
+      <div class="flex flex-col items-center text-center mb-6">
+        <svg width="175" height="52" viewBox="0 0 360 155" xmlns="http://www.w3.org/2000/svg" class="mb-2">
+          <path d="M 85 22 C 95 22, 102 30, 102 40 C 102 49, 95 55, 86 58 C 77 61, 74 68, 78 75 C 82 81, 90 80, 99 77 C 108 74, 118 74, 125 81 C 132 88, 130 100, 120 105 C 110 110, 99 104, 95 95 C 91 87, 83 86, 75 89 C 66 92, 57 90, 54 81 C 51 73, 57 65, 64 59 C 71 53, 71 45, 70 38 C 69 28, 76 22, 85 22 Z" fill="#22d3ee"/>
+          <path d="M 28 62 C 39 62, 47 70, 48 80 C 49 89, 56 93, 65 92 C 74 91, 83 94, 86 102 C 89 110, 82 117, 75 122 C 68 127, 68 135, 67 143 C 66 151, 57 154, 49 151 C 41 148, 38 139, 43 131 C 48 123, 55 120, 56 112 C 57 104, 49 101, 40 102 C 30 103, 18 98, 15 86 C 12 73, 19 62, 28 62 Z" fill="#e2e8f0"/>
+          <text x="142" y="42" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="34" fill="#f8fafc" letter-spacing="1.5">OZONO</text>
+          <polygon points="145,50 268,50 264,68 213,68 196,148 175,148 192,68 141,68" fill="#22d3ee"/>
+          <text x="214" y="106" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="800" font-size="23" fill="#22d3ee" letter-spacing="0.5">RADE</text>
+          <text x="206" y="131" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="800" font-size="23" fill="#22d3ee" letter-spacing="0.5">ECHNOLOGY</text>
+        </svg>
+        <h1 id="login-heading" class="text-lg font-extrabold text-white">Acceso al Panel de Controladores</h1>
+        <p class="text-xs text-slate-400 mt-1">Introduce tu usuario y contraseña para continuar</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label for="login-user" class="block text-xs font-bold text-slate-300 mb-1">Usuario</label>
+          <div class="relative">
+            <input
+              type="text"
+              id="login-user"
+              required
+              autocomplete="username"
+              placeholder="Escribe tu usuario"
+              class="modal-input pl-9"
+            />
+            <i class="fa-solid fa-user text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+          </div>
+        </div>
+
+        <div>
+          <label for="login-pass" class="block text-xs font-bold text-slate-300 mb-1">Contraseña</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="login-pass"
+              required
+              autocomplete="current-password"
+              placeholder="Escribe tu contraseña"
+              class="modal-input pl-9 pr-10"
+            />
+            <i class="fa-solid fa-lock text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <button
+              type="button"
+              onclick="togglePasswordVisibility()"
+              aria-label="Mostrar u ocultar contraseña"
+              class="text-slate-400 hover:text-white text-xs absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+            >
+              <i id="eye-icon" class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input type="checkbox" id="login-remember" class="accent-[#06b6d4] rounded" />
+          <span>Recordar sesión en este equipo</span>
+        </label>
+
+        <div id="login-error" class="hidden bg-rose-950/80 border border-rose-700 text-rose-200 text-xs font-semibold rounded-lg px-3 py-2 flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span>Usuario o contraseña incorrectos.</span>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full bg-[#06b6d4] hover:bg-[#22d3ee] text-[#061220] font-extrabold text-xs tracking-wider py-3 rounded-lg shadow transition cursor-pointer uppercase"
+        >
+          Entrar al panel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO GLOBAL -->
+  <header class="top-navbar">
+    <div class="flex items-center cursor-pointer" onclick="navigateTo('list')" title="Volver al listado de equipos">
+      <svg width="175" height="52" viewBox="0 0 360 155" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 85 22 C 95 22, 102 30, 102 40 C 102 49, 95 55, 86 58 C 77 61, 74 68, 78 75 C 82 81, 90 80, 99 77 C 108 74, 118 74, 125 81 C 132 88, 130 100, 120 105 C 110 110, 99 104, 95 95 C 91 87, 83 86, 75 89 C 66 92, 57 90, 54 81 C 51 73, 57 65, 64 59 C 71 53, 71 45, 70 38 C 69 28, 76 22, 85 22 Z" fill="#22d3ee"/>
+        <path d="M 28 62 C 39 62, 47 70, 48 80 C 49 89, 56 93, 65 92 C 74 91, 83 94, 86 102 C 89 110, 82 117, 75 122 C 68 127, 68 135, 67 143 C 66 151, 57 154, 49 151 C 41 148, 38 139, 43 131 C 48 123, 55 120, 56 112 C 57 104, 49 101, 40 102 C 30 103, 18 98, 15 86 C 12 73, 19 62, 28 62 Z" fill="#e2e8f0"/>
+        <text x="142" y="42" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="34" fill="#f8fafc" letter-spacing="1.5">OZONO</text>
+        <polygon points="145,50 268,50 264,68 213,68 196,148 175,148 192,68 141,68" fill="#22d3ee"/>
+        <text x="214" y="106" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="800" font-size="23" fill="#22d3ee" letter-spacing="0.5">RADE</text>
+        <text x="206" y="131" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="800" font-size="23" fill="#22d3ee" letter-spacing="0.5">ECHNOLOGY</text>
+      </svg>
+    </div>
+
+    <div class="text-center px-2">
+      <h1 id="header-title" class="text-xl md:text-2xl font-extrabold text-white tracking-tight">
+        Controladores Ozono Trade Technology
+      </h1>
+    </div>
+
+    <div class="flex items-center justify-end gap-3 min-w-[160px]">
+      <div id="header-right-brand" class="flex items-center justify-end"></div>
+      <button
+        type="button"
+        onclick="logoutSession()"
+        title="Cerrar sesión"
+        class="nav-pill-btn text-slate-200 hover:text-rose-300 hover:border-rose-500 px-3 py-1.5"
+      >
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span class="hidden sm:inline">Salir</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- VISTA 1: LISTADO DIRECTO DE CONTROLADORES -->
+    <section id="view-list" class="space-y-5">
+
+      <!-- CUADRO DE AVERÍAS Y ANOMALÍAS DETECTADAS -->
+      <div id="faults-panel" class="panel-card p-5 border-l-4 border-rose-500">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-[#25334f]">
+          <div class="flex items-center gap-2.5">
+            <div id="faults-icon-box" class="w-8 h-8 rounded-lg bg-rose-950 text-rose-400 border border-rose-800 flex items-center justify-center">
+              <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-extrabold text-white uppercase tracking-wide flex items-center gap-2">
+                <span>Cuadro de Averías y Anomalías</span>
+                <span id="faults-count-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700">
+                  0 incidencias
+                </span>
+              </h2>
+              <p class="text-[11px] text-slate-400">
+                Supervisión automática de sondas desconectadas, lecturas erróneas en gráfica, pérdida de señal GPRS y alarmas de ozono
+              </p>
+            </div>
+          </div>
+
+          <button type="button" onclick="renderFaultsPanel()" class="nav-pill-btn text-xs py-1 px-3" title="Volver a analizar sondas y gráficas">
+            <i class="fa-solid fa-rotate"></i> Comprobar ahora
+          </button>
+        </div>
+
+        <div id="faults-list-container"></div>
+      </div>
+
+      <!-- TABLA PRINCIPAL DE EQUIPOS -->
+      <div class="panel-card p-6">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 mb-4 border-b border-[#25334f]">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="table-subtitle" class="text-base font-extrabold text-white">
+                Ozono Trade Technology · Controladores 1-21 de 21
+              </h2>
+              <span id="cloud-sync-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700">
+                <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Conectando nube...
+              </span>
+            </div>
+            <p id="visible-count-text" class="text-xs font-semibold text-slate-400 mt-0.5">
+              21 equipo(s) activo(s) en el sistema · Pulsa sobre cualquier instalación para abrir su panel
+            </p>
+          </div>
+
+          <button onclick="openCreateModal()" class="nav-pill-btn primary px-5 py-2.5 text-xs shadow-sm">
+            <i class="fa-solid fa-plus"></i> Nuevo Equipo / Vincular Sonda
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-[#25334f]">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#19243d] border-b-2 border-[#2d3f61] text-xs font-extrabold text-cyan-200">
+                <th class="py-3 px-4">Equipo / Instalación</th>
+                <th class="py-3 px-4 text-center">N. Serie Controlador</th>
+                <th class="py-3 px-4 text-center">Sondas Activas</th>
+                <th class="py-3 px-4 text-center">Cobertura</th>
+                <th class="py-3 px-4 text-center">Última comunicación</th>
+                <th class="py-3 px-4 text-center">GPRS</th>
+                <th class="py-3 px-4 text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="equipment-tbody" class="text-xs font-semibold"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: SINÓPTICO DE SONDA -->
+    <section id="view-synoptic" class="hidden space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <button onclick="navigateTo('list')" class="nav-pill-btn">
+          <i class="fa-solid fa-arrow-left"></i> Listado de Controladores
+        </button>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs text-slate-300 bg-[#131c31] px-4 py-1.5 rounded-full border border-[#25334f] shadow-sm">
+          <span>Controlador: <strong id="syn-serial" class="text-white">20017</strong></span>
+          <span>|</span>
+          <div id="syn-probes-toolbar" class="flex flex-wrap items-center gap-1.5"></div>
+          <button onclick="openLinkModal()" class="text-cyan-400 hover:underline font-bold ml-1 cursor-pointer" title="Añadir, activar, configurar o eliminar sondas">
+            <i class="fa-solid fa-plus-circle"></i> Añadir / Configurar Sondas
+          </button>
+          <span>|</span>
+          <button onclick="openFirmwareModal(selectedEquipment.id)" class="text-emerald-400 hover:underline font-bold cursor-pointer" title="Copiar o descargar código Arduino para este controlador">
+            <i class="fa-solid fa-microchip"></i> Código Controlador
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-card p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div class="synoptic-box">
+            <span class="text-sm font-extrabold text-cyan-200 uppercase tracking-wider mb-3">NIVELES</span>
+            <div id="syn-levels-list" class="w-full space-y-3 my-auto max-h-64 overflow-y-auto px-0.5"></div>
+            <div class="h-1"></div>
+          </div>
+
+          <div class="synoptic-box">
+            <span class="text-sm font-extrabold text-cyan-200 uppercase tracking-wider mb-2">GENERADOR</span>
+            <div class="my-2 relative flex items-center justify-center">
+              <svg id="syn-gen-icon" width="84" height="84" viewBox="0 0 64 64">
+                <path d="M32 10 C20 10 12 19 12 30 C12 41 20 50 32 50 C44 50 52 41 52 30 C52 26 51 23 49 20" fill="none" stroke="#86efac" stroke-width="3.5" stroke-linecap="round"/>
+                <text x="18" y="35" font-family="Inter, sans-serif" font-weight="800" font-size="18" fill="#4ade80">O<tspan dy="4" font-size="12">3</tspan></text>
+                <polygon points="45,11 36,28 43,28 38,45 53,25 45,25" fill="#cbd5e1"/>
+              </svg>
+            </div>
+            <div class="flex items-center gap-3 mt-1">
+              <button onclick="setGeneratorState(true)" id="btn-gen-on" class="text-sm font-extrabold text-cyan-400 hover:underline cursor-pointer">ON</button>
+              <div onclick="toggleGeneratorState()" class="cursor-pointer flex items-center" title="Pulsar para conmutar Generador">
+                <svg id="gen-switch-svg" width="52" height="28" viewBox="0 0 40 20">
+                  <line x1="2" y1="14" x2="14" y2="14" stroke="#4ade80" stroke-width="2.6"/>
+                  <circle cx="14" cy="14" r="3" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+                  <line id="gen-switch-blade" x1="16" y1="12" x2="26" y2="5" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"/>
+                  <circle cx="27" cy="14" r="3" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+                  <line x1="30" y1="14" x2="38" y2="14" stroke="#4ade80" stroke-width="2.6"/>
+                </svg>
+              </div>
+              <button onclick="setGeneratorState(false)" id="btn-gen-off" class="text-sm font-extrabold text-cyan-400 hover:underline cursor-pointer">OFF</button>
+            </div>
+          </div>
+
+          <div class="synoptic-box">
+            <span class="text-sm font-extrabold text-cyan-200 uppercase tracking-wider mb-2">MODO</span>
+            <div class="my-1 flex flex-col items-center">
+              <span id="syn-mode-badge" class="text-xs font-extrabold px-2.5 py-0.5 border border-cyan-500 rounded bg-[#0f172a] text-cyan-200 mb-2">AUTO</span>
+              <div onclick="toggleMode()" class="w-16 h-16 rounded-full bg-slate-700 border-2 border-slate-500 flex items-center justify-center cursor-pointer shadow-inner" title="Cambiar entre AUTO y MANUAL">
+                <div class="w-11 h-11 rounded-full bg-slate-950 flex items-center justify-center">
+                  <div id="mode-dial-bar" class="w-2 h-7 bg-cyan-300 rounded-sm transition-transform duration-200" style="transform: rotate(-30deg);"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-4 mt-2">
+              <button onclick="setMode('AUTO')" id="btn-mode-aut" class="text-sm font-extrabold text-cyan-400 underline cursor-pointer">AUT</button>
+              <button onclick="setMode('MAN')" id="btn-mode-man" class="text-sm font-bold text-slate-400 hover:text-cyan-300 cursor-pointer">MAN</button>
+            </div>
+          </div>
+
+          <div class="synoptic-box">
+            <span class="text-sm font-extrabold text-cyan-200 uppercase tracking-wider mb-2">ESTADO PILOTO</span>
+            <div class="my-auto py-2">
+              <svg id="syn-pilot-svg" width="80" height="80" viewBox="0 0 64 64">
+                <line x1="32" y1="6" x2="32" y2="12" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <line x1="16" y1="12" x2="20" y2="16" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <line x1="48" y1="12" x2="44" y2="16" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <path id="pilot-dome" d="M20 44 L20 28 C20 20 44 20 44 28 L44 44 Z" fill="#16c60c" stroke="#e2e8f0" stroke-width="2.6"/>
+                <rect x="29" y="30" width="6" height="9" rx="3" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+                <rect x="16" y="44" width="32" height="6" rx="2" fill="#16c60c" stroke="#e2e8f0" stroke-width="2.6"/>
+              </svg>
+            </div>
+            <span id="syn-pilot-label" class="text-xs font-extrabold text-emerald-400">Operativo / Seguro</span>
+          </div>
+
+          <div class="synoptic-box">
+            <span class="text-sm font-extrabold text-cyan-200 uppercase tracking-wider mb-2">PERMISO O3 AIRE</span>
+            <div class="my-auto py-2">
+              <svg id="syn-perm-svg" width="82" height="82" viewBox="0 0 64 64">
+                <path d="M32 10 C19 10 10 19 10 31 C10 43 19 52 32 52 C43 52 51 45 53 35" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <text x="17" y="36" font-family="Inter, sans-serif" font-weight="800" font-size="19" fill="#f8fafc">O<tspan dy="4" font-size="13">3</tspan></text>
+                <path id="perm-check" d="M40 22 L45 27 L55 15" fill="none" stroke="#16c60c" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span id="syn-perm-label" class="text-xs font-extrabold text-emerald-400">Habilitado</span>
+          </div>
+
+          <div onclick="navigateTo('consignas')" class="synoptic-box cursor-pointer group">
+            <span class="text-sm font-extrabold text-cyan-200 group-hover:text-cyan-400 uppercase tracking-wider mb-2">CONSIGNAS</span>
+            <div class="my-auto py-2">
+              <div class="w-20 h-20 rounded-2xl border-2 border-cyan-400 flex items-center justify-center bg-[#0f172a] group-hover:bg-cyan-950 transition shadow-md">
+                <svg width="46" height="46" viewBox="0 0 32 32" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round">
+                  <line x1="6" y1="11" x2="26" y2="11"/>
+                  <circle cx="12" cy="11" r="3.2" fill="#0f172a"/>
+                  <line x1="6" y1="21" x2="26" y2="21"/>
+                  <circle cx="20" cy="21" r="3.2" fill="#0f172a"/>
+                </svg>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-cyan-400">Ajustar parámetros</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button onclick="navigateTo('logs')" class="nav-pill-btn">
+            <i class="fa-solid fa-list-ul"></i> Registros
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5 text-xs text-slate-300">
+          <div class="flex items-center gap-1.5">
+            <span>Alimentación</span>
+            <i class="fa-solid fa-plug text-cyan-400"></i>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span>Cobertura</span>
+            <strong id="syn-coverage" class="text-white">42%</strong>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span>Último registro</span>
+            <strong id="syn-last-comm" class="text-white">29/11/2026 18:07:00</strong>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="syn-gprs-dot" class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-slate-900"></span>
+            <span class="font-semibold">GPRS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE INTEGRADO DE GRÁFICAS Y COBERTURA DEBAJO DE LOS ICONOS -->
+      <div id="synoptic-charts-embedded" class="space-y-4 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#131c31] p-3 rounded-xl border border-[#25334f] shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="shiftChartDay(-1)" class="nav-pill-btn">
+              <i class="fa-solid fa-circle-arrow-left"></i> Anterior
+            </button>
+            <button onclick="shiftChartDay(1)" class="nav-pill-btn">
+              Siguiente <i class="fa-solid fa-circle-arrow-right"></i>
+            </button>
+            <button onclick="renderCharts()" class="nav-pill-btn">
+              <i class="fa-solid fa-rotate-right"></i> Rehacer
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-300">
+            <span>Desde:</span>
+            <input type="date" id="syn-chart-date-from" value="2026-11-29" onchange="syncChartDates('syn')" class="bg-[#0d1526] border border-[#324466] rounded-full px-3 py-1 text-xs font-bold text-slate-100" />
+            <span>Hasta:</span>
+            <input type="date" id="syn-chart-date-to" value="2026-11-29" onchange="syncChartDates('syn')" class="bg-[#0d1526] border border-[#324466] rounded-full px-3 py-1 text-xs font-bold text-slate-100" />
+            <button onclick="renderCharts()" class="nav-pill-btn primary ml-1">Cambiar fecha</button>
+          </div>
+        </div>
+
+        <div class="panel-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-[11px] text-slate-400 font-medium">
+              <i class="fa-solid fa-magnifying-glass-plus text-cyan-400 mr-1"></i> Usa la rueda del ratón / pellizco para acercar o alejar y arrastra para moverte por horas y minutos
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="zoomChartById('synMain', 1.35)" class="nav-pill-btn py-1 px-2.5 text-[11px]" title="Acercar gráfica">
+                <i class="fa-solid fa-plus"></i> Acercar
+              </button>
+              <button type="button" onclick="zoomChartById('synMain', 0.74)" class="nav-pill-btn py-1 px-2.5 text-[11px]" title="Alejar gráfica">
+                <i class="fa-solid fa-minus"></i> Alejar
+              </button>
+              <button type="button" onclick="resetChartZoom('synMain')" class="nav-pill-btn py-1 px-2.5 text-[11px]" title="Ver día completo (00:00 - 24:00)">
+                <i class="fa-solid fa-expand"></i> 24h
+              </button>
+            </div>
+          </div>
+          <h3 id="syn-chart1-title" class="text-center text-base md:text-lg font-extrabold text-cyan-300 mb-4">
+            Hotel Tembo Barcelona. Día 29 de Noviembre del 2026
+          </h3>
+          <div class="w-full">
+            <div class="h-[480px] md:h-[540px] w-full">
+              <canvas id="synOzoneMainChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-[11px] text-slate-400 font-medium">
+              <i class="fa-solid fa-magnifying-glass-plus text-cyan-400 mr-1"></i> Zoom temporal de cobertura (rueda / pellizco o botones)
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="zoomChartById('synCov', 1.35)" class="nav-pill-btn py-1 px-2.5 text-[11px]" title="Acercar gráfica">
+                <i class="fa-solid fa-plus"></i> Acercar
+              </button>
+              <button type="button" onclick="zoomChartById('synCov', 0.74)" class="nav-pill-btn py-1 px-2.5 text-[11px]" title="Alejar gráfica">
+                <i class="fa-solid fa-minus"></i> Alejar
+              </button>
+              <button type="button" onclick="resetChartZoom('synCov')" class="nav-pill-btn py-1 px-2.5 text-[11px]" title="Ver día completo (00:00 - 24:00)">
+                <i class="fa-solid fa-expand"></i> 24h
+              </button>
+            </div>
+          </div>
+          <h3 id="syn-chart2-title" class="text-center text-base md:text-lg font-extrabold text-cyan-300 mb-4">
+            Hotel Tembo Barcelona. Día 29 de Noviembre del 2026
+          </h3>
+          <div class="w-full">
+            <div class="h-[430px] md:h-[470px] w-full">
+              <canvas id="synCoverageChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: REGISTRO GRÁFICO -->
+    <section id="view-charts" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-center gap-2 bg-[#131c31] p-3 rounded-xl border border-[#25334f] shadow-sm">
+        <button onclick="shiftChartDay(-1)" class="nav-pill-btn">
+          <i class="fa-solid fa-circle-arrow-left"></i> Anterior
+        </button>
+        <button onclick="shiftChartDay(1)" class="nav-pill-btn">
+          Siguiente <i class="fa-solid fa-circle-arrow-right"></i>
+        </button>
+        <button onclick="navigateTo('synoptic')" class="nav-pill-btn">
+          <i class="fa-regular fa-comment-dots"></i> Sinóptico
+        </button>
+        <button onclick="renderCharts()" class="nav-pill-btn">
+          <i class="fa-solid fa-rotate-right"></i> Rehacer
+        </button>
+
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-300 ml-2">
+          <span>Desde:</span>
+          <input type="date" id="chart-date-from" value="2026-11-29" class="bg-[#0d1526] border border-[#324466] rounded-full px-3 py-1 text-xs font-bold text-slate-100" />
+          <span>Hasta:</span>
+          <input type="date" id="chart-date-to" value="2026-11-29" class="bg-[#0d1526] border border-[#324466] rounded-full px-3 py-1 text-xs font-bold text-slate-100" />
+          <button onclick="renderCharts()" class="nav-pill-btn primary ml-1">Cambiar fecha</button>
+        </div>
+      </div>
+
+      <div class="panel-card p-5">
+        <div class="flex flex-wrap items-center justify-end gap-1.5 mb-2">
+          <button type="button" onclick="zoomChartById('main', 1.35)" class="nav-pill-btn py-1 px-2.5 text-[11px]"><i class="fa-solid fa-plus"></i> Acercar</button>
+          <button type="button" onclick="zoomChartById('main', 0.74)" class="nav-pill-btn py-1 px-2.5 text-[11px]"><i class="fa-solid fa-minus"></i> Alejar</button>
+          <button type="button" onclick="resetChartZoom('main')" class="nav-pill-btn py-1 px-2.5 text-[11px]"><i class="fa-solid fa-expand"></i> 24h</button>
+        </div>
+        <h3 id="chart1-title" class="text-center text-base md:text-lg font-extrabold text-cyan-300 mb-4">
+          Hotel Tembo Barcelona. Día 29 de Noviembre del 2026
+        </h3>
+        <div class="w-full">
+          <div class="h-[500px] md:h-[560px] w-full">
+            <canvas id="ozoneMainChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card p-5">
+        <div class="flex flex-wrap items-center justify-end gap-1.5 mb-2">
+          <button type="button" onclick="zoomChartById('cov', 1.35)" class="nav-pill-btn py-1 px-2.5 text-[11px]"><i class="fa-solid fa-plus"></i> Acercar</button>
+          <button type="button" onclick="zoomChartById('cov', 0.74)" class="nav-pill-btn py-1 px-2.5 text-[11px]"><i class="fa-solid fa-minus"></i> Alejar</button>
+          <button type="button" onclick="resetChartZoom('cov')" class="nav-pill-btn py-1 px-2.5 text-[11px]"><i class="fa-solid fa-expand"></i> 24h</button>
+        </div>
+        <h3 id="chart2-title" class="text-center text-base md:text-lg font-extrabold text-cyan-300 mb-4">
+          Hotel Tembo Barcelona. Día 29 de Noviembre del 2026
+        </h3>
+        <div class="w-full">
+          <div class="h-[430px] md:h-[470px] w-full">
+            <canvas id="coverageChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 4: CONSIGNAS Y CICLOS DE INTERVALO -->
+    <section id="view-consignas" class="hidden space-y-4">
+      <div class="flex justify-between items-center">
+        <button onclick="navigateTo('synoptic')" class="nav-pill-btn">
+          <i class="fa-solid fa-arrow-left"></i> Volver al Sinóptico
+        </button>
+        <span class="text-xs font-semibold text-slate-400">Configuración Remota de Controlador</span>
+      </div>
+
+      <div class="panel-card max-w-3xl mx-auto p-6 space-y-6">
+        <div id="dynamic-consignas-list" class="space-y-6"></div>
+
+        <div class="flex justify-center pt-1">
+          <button
+            type="button"
+            onclick="addConsignaBlock()"
+            class="nav-pill-btn primary px-5 py-2 text-xs shadow-sm"
+          >
+            <i class="fa-solid fa-plus"></i> Añadir nuevo parámetro operativo
+          </button>
+        </div>
+
+        <hr class="border-[#25334f]" />
+
+        <div class="bg-[#19243d] border border-[#2c3d5e] rounded-xl p-4">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-xs font-extrabold text-cyan-300 uppercase tracking-wide">
+                <i class="fa-solid fa-stopwatch mr-1"></i> Programación de Ciclo por Intervalos (Marcha / Descanso)
+              </h3>
+              <p class="text-[11px] text-slate-400">
+                Configura los minutos que el generador trabaja encendido y los minutos que permanece apagado descansando en cada ciclo.
+              </p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer bg-[#0d1526] px-3 py-1.5 rounded-full border border-[#324466] shadow-sm">
+              <input type="checkbox" id="cycle-enabled" checked onchange="updateCycleSummary()" class="accent-[#06b6d4] w-4 h-4" />
+              <span class="text-xs font-bold text-slate-200">Ciclo Activo</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center items-end">
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-400 mb-1">
+                Tiempo Encendida / Trabajando (min)
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="1440"
+                id="cycle-on-min"
+                value="15"
+                oninput="updateCycleSummary()"
+                class="consigna-pill-input border-emerald-700/60 text-emerald-300 font-extrabold"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-rose-400 mb-1">
+                Tiempo Apagada / Descansando (min)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="1440"
+                id="cycle-off-min"
+                value="5"
+                oninput="updateCycleSummary()"
+                class="consigna-pill-input border-rose-700/60 text-rose-300 font-extrabold"
+              />
+            </div>
+
+            <div class="bg-[#0d1526] rounded-xl p-2.5 border border-[#324466] text-center">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">Resumen del Ciclo</div>
+              <div id="cycle-summary-text" class="text-xs font-extrabold text-cyan-300 mt-0.5">
+                Cada 20 min: 15 min ON / 5 min OFF
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-[#25334f]" />
+
+        <div>
+          <h3 class="text-center text-xs font-extrabold text-white mb-4">
+            Configuración de Piloto y Parada por Ozono en Aire - PPM
+          </h3>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+            <div class="flex flex-col items-center">
+              <svg width="64" height="64" viewBox="0 0 64 64" class="mb-1.5">
+                <line x1="32" y1="6" x2="32" y2="12" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <line x1="16" y1="12" x2="20" y2="16" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <line x1="48" y1="12" x2="44" y2="16" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M20 44 L20 28 C20 20 44 20 44 28 L44 44 Z" fill="#16c60c" stroke="#e2e8f0" stroke-width="2.6"/>
+                <rect x="16" y="44" width="32" height="6" rx="2" fill="#16c60c" stroke="#e2e8f0" stroke-width="2.6"/>
+              </svg>
+              <span class="text-xs font-bold text-slate-300 mb-1">Apagado</span>
+              <input type="number" step="0.001" id="p-apagado" value="0.100" class="consigna-pill-input" />
+            </div>
+
+            <div class="flex flex-col items-center">
+              <svg width="64" height="64" viewBox="0 0 64 64" class="mb-1.5">
+                <line x1="32" y1="6" x2="32" y2="12" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <line x1="16" y1="12" x2="20" y2="16" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <line x1="48" y1="12" x2="44" y2="16" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M20 44 L20 28 C20 20 44 20 44 28 L44 44 Z" fill="#ef4444" stroke="#e2e8f0" stroke-width="2.6"/>
+                <rect x="16" y="44" width="32" height="6" rx="2" fill="#ef4444" stroke="#e2e8f0" stroke-width="2.6"/>
+              </svg>
+              <span class="text-xs font-bold text-slate-300 mb-1">Encendido</span>
+              <input type="number" step="0.001" id="p-encendido" value="0.200" class="consigna-pill-input" />
+            </div>
+
+            <div class="flex flex-col items-center">
+              <svg width="64" height="64" viewBox="0 0 64 64" class="mb-1.5">
+                <path d="M32 10 C19 10 10 19 10 31 C10 43 19 52 32 52 C43 52 51 45 53 35" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <text x="17" y="36" font-family="Inter, sans-serif" font-weight="800" font-size="19" fill="#f8fafc">O<tspan dy="4" font-size="13">3</tspan></text>
+                <path d="M40 22 L45 27 L55 15" fill="none" stroke="#16c60c" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="text-xs font-bold text-slate-300 mb-1">Fin Parada</span>
+              <input type="number" step="0.001" id="p-finparada" value="0.100" class="consigna-pill-input" />
+            </div>
+
+            <div class="flex flex-col items-center">
+              <svg width="64" height="64" viewBox="0 0 64 64" class="mb-1.5">
+                <path d="M32 10 C19 10 10 19 10 31 C10 43 19 52 32 52 C43 52 51 45 53 35" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+                <text x="17" y="36" font-family="Inter, sans-serif" font-weight="800" font-size="19" fill="#f8fafc">O<tspan dy="4" font-size="13">3</tspan></text>
+                <polygon points="48,32 39,48 57,48" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+                <text x="46" y="46" font-weight="900" font-size="12" fill="#0f172a">!</text>
+              </svg>
+              <span class="text-xs font-bold text-slate-300 mb-1">Paro O3 en Aire</span>
+              <input type="number" step="0.001" id="p-paroo3" value="0.200" class="consigna-pill-input" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button
+            onclick="saveConsignas()"
+            class="w-full bg-[#06b6d4] hover:bg-[#22d3ee] text-[#061220] font-extrabold text-xs tracking-wider py-3 rounded-lg shadow transition cursor-pointer uppercase"
+          >
+            APLICAR UM
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 5: REGISTROS DE SONDA Y MÁQUINA -->
+    <section id="view-logs" class="hidden space-y-4">
+      <div class="relative flex flex-col sm:flex-row items-center justify-center min-h-[36px]">
+        <button onclick="navigateTo('synoptic')" class="nav-pill-btn px-6 py-1.5 text-sm">
+          Sinóptico
+        </button>
+
+        <div class="sm:absolute sm:right-0 relative inline-block mt-2 sm:mt-0" id="download-logs-wrapper">
+          <button
+            type="button"
+            onclick="toggleDownloadLogsMenu(event)"
+            class="nav-pill-btn primary px-4 py-1.5 text-xs shadow-sm"
+            title="Descargar registros según rango de fechas o categoría"
+          >
+            <i class="fa-solid fa-download"></i>
+            <span>Descargar registros</span>
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </button>
+
+          <div id="download-logs-menu" class="download-menu-dropdown" onclick="event.stopPropagation()">
+            <div class="download-menu-section-label">Por periodo de tiempo</div>
+
+            <button type="button" onclick="downloadFilteredLogs('today')" class="download-menu-item">
+              <span><i class="fa-solid fa-calendar-day text-cyan-400 w-4 text-center mr-1.5"></i>Solo los de hoy</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('tomorrow')" class="download-menu-item">
+              <span><i class="fa-solid fa-calendar-plus text-indigo-400 w-4 text-center mr-1.5"></i>Solo los de mañana</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('yesterday')" class="download-menu-item">
+              <span><i class="fa-solid fa-calendar-minus text-slate-400 w-4 text-center mr-1.5"></i>Solo los de ayer</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('last_7_days')" class="download-menu-item">
+              <span><i class="fa-solid fa-calendar-week text-cyan-400 w-4 text-center mr-1.5"></i>Últimos 7 días</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('this_month')" class="download-menu-item">
+              <span><i class="fa-solid fa-calendar text-cyan-400 w-4 text-center mr-1.5"></i>Este mes completo</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('selected_range')" class="download-menu-item">
+              <span><i class="fa-solid fa-filter text-amber-400 w-4 text-center mr-1.5"></i>Rango seleccionado (Desde/Hasta)</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950 text-amber-300">CSV</span>
+            </button>
+
+            <div class="border-t border-[#25334f] my-1"></div>
+            <div class="download-menu-section-label">Por categoría o alcance</div>
+
+            <button type="button" onclick="downloadFilteredLogs('all_general')" class="download-menu-item">
+              <span><i class="fa-solid fa-database text-emerald-400 w-4 text-center mr-1.5"></i>Todos en general (histórico completo)</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('periodic_231')" class="download-menu-item">
+              <span><i class="fa-solid fa-clock-rotate-left text-cyan-400 w-4 text-center mr-1.5"></i>Solo Reg. Periódico (Tipo 231)</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('temp_28')" class="download-menu-item">
+              <span><i class="fa-solid fa-file-lines text-purple-400 w-4 text-center mr-1.5"></i>Solo Informe Temporal (Tipo 28)</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('generator_on')" class="download-menu-item">
+              <span><i class="fa-solid fa-bolt text-amber-400 w-4 text-center mr-1.5"></i>Solo cuando Generador está ON</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950 text-amber-300">CSV</span>
+            </button>
+
+            <button type="button" onclick="downloadFilteredLogs('all_controllers_today')" class="download-menu-item">
+              <span><i class="fa-solid fa-network-wired text-slate-300 w-4 text-center mr-1.5"></i>Todos los controladores (Hoy)</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#131c31] border border-[#25334f] rounded-full px-5 py-2.5 shadow-sm flex flex-wrap items-center justify-center gap-3 text-xs">
+        <button onclick="renderLogsTable()" class="nav-pill-btn primary px-5">Filtrar</button>
+
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-300 font-semibold">Num. Líneas</span>
+          <input type="number" id="log-lines-count" value="35" min="10" max="200" class="w-14 bg-[#0d1526] border border-[#324466] text-white rounded-full px-2 py-1 text-center font-bold" />
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-300 font-semibold">Ir a Página</span>
+          <input type="number" id="log-page-input" value="19" min="1" max="19" class="w-14 bg-[#0d1526] border border-[#324466] text-white rounded-full px-2 py-1 text-center font-bold" />
+        </div>
+
+        <input type="date" id="log-date-from" value="2026-11-29" class="bg-[#0d1526] border border-[#324466] rounded-full px-3 py-1 font-semibold text-slate-100" />
+        <input type="date" id="log-date-to" value="2026-11-29" class="bg-[#0d1526] border border-[#324466] rounded-full px-3 py-1 font-semibold text-slate-100" />
+
+        <label class="inline-flex items-center gap-1 font-semibold text-slate-200 cursor-pointer">
+          <input type="checkbox" id="chk-historicos" checked class="accent-[#06b6d4]" /> Históricos
+        </label>
+        <label class="inline-flex items-center gap-1 font-semibold text-slate-200 cursor-pointer">
+          <input type="checkbox" id="chk-eventos" checked class="accent-[#06b6d4]" /> Eventos
+        </label>
+
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-300 font-semibold">Tipo</span>
+          <select id="log-type-filter" onchange="renderLogsTable()" class="bg-[#0d1526] border border-[#324466] rounded-full px-3 py-1 font-semibold text-slate-100">
+            <option value="Todos">Todos</option>
+            <option value="231">Reg. Periódico (231)</option>
+            <option value="28">Informe temporal (28)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="logs-source-banner" class="text-center text-[11px] font-semibold text-slate-400"></div>
+
+      <div class="flex flex-wrap items-center justify-between text-xs font-bold text-slate-200 px-1">
+        <div id="logs-summary-count">19 páginas con 1129 registros</div>
+        <div class="flex items-center gap-2">
+          <span>Ir a página:</span>
+          <span class="text-cyan-400 cursor-pointer underline" onclick="setLogPage(1)">1</span>, ...
+          <span class="text-cyan-400 cursor-pointer underline" onclick="setLogPage(17)">17</span>,
+          <span class="text-cyan-400 cursor-pointer underline" onclick="setLogPage(18)">18</span>,
+          <span class="underline font-extrabold text-white">19</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span>Días:</span>
+          <button onclick="showToast('Mostrando registros del día anterior')" class="text-slate-300 hover:text-cyan-300 cursor-pointer">
+            <i class="fa-solid fa-arrow-left"></i> Anterior
+          </button>
+          <button onclick="showToast('Mostrando registros del día siguiente')" class="text-slate-300 hover:text-cyan-300 cursor-pointer">
+            Siguiente <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#131c31] border border-[#25334f] overflow-x-auto shadow-sm rounded-lg">
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th>Id</th>
+              <th>Tipo</th>
+              <th>Descripción</th>
+              <th>Fecha</th>
+              <th>Cob.</th>
+              <th>Alim.</th>
+              <th>O3 Exterior</th>
+              <th>O3 Interior</th>
+              <th>AUTO/MAN</th>
+              <th>ORDEN</th>
+              <th>Generador</th>
+              <th>Permiso</th>
+              <th>Piloto</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: CREAR NUEVO EQUIPO Y VINCULAR CONTROLADOR / SONDAS DINÁMICAS -->
+  <div id="create-modal" class="modal-backdrop">
+    <div class="bg-[#131c31] rounded-2xl max-w-2xl w-full shadow-2xl border border-[#2c3d5e] overflow-hidden my-auto">
+      <div class="bg-[#0891b2] text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-microchip text-lg"></i>
+          <h3 id="modal-title-text" class="font-extrabold text-sm tracking-wide uppercase">
+            Alta de Nueva Instalación y Vinculación de Sondas
+          </h3>
+        </div>
+        <button onclick="closeCreateModal()" class="text-white/80 hover:text-white text-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="create-equipment-form" onsubmit="handleSaveNewEquipment(event)" class="p-6 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="edit-eq-id" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Nombre del Equipo / Cliente *</label>
+            <input type="text" id="new-eq-name" required placeholder="Ej. Hotel Marina Barcelona" class="modal-input" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Ubicación / Sector *</label>
+            <input type="text" id="new-eq-subname" required placeholder="Ej. BARCELONA / INDUSTRIA" class="modal-input" />
+          </div>
+        </div>
+
+        <div class="bg-[#19243d] border border-[#2c3d5e] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-cyan-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+              <i class="fa-solid fa-link"></i> Controlador GPRS y Sondas O3 Instaladas
+            </div>
+            <button
+              type="button"
+              onclick="addModalProbeRow()"
+              class="nav-pill-btn primary px-3 py-1 text-[11px]"
+            >
+              <i class="fa-solid fa-plus"></i> Añadir Sonda
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-300 mb-1">N. Serie Controlador *</label>
+              <input type="text" id="new-eq-serial" required placeholder="Ej. 20205" class="modal-input" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-300 mb-1">Generador Vinculado (Relé)</label>
+              <select id="new-eq-gen-model" class="modal-input">
+                <option value="Generador O3 10g/h (Relé 1)">Generador O3 10g/h (Relé 1)</option>
+                <option value="Generador O3 20g/h (Relé 1)">Generador O3 20g/h (Relé 1)</option>
+                <option value="Generador O3 60g/h (Relé 1)">Generador O3 60g/h (Relé 1)</option>
+                <option value="Doble Reactor O3 (Relé 1+2)">Doble Reactor O3 (Relé 1+2)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="modal-probes-list" class="space-y-2.5 pt-1"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#0d1526] p-3.5 rounded-xl border border-[#25334f]">
+          <div>
+            <label class="block font-bold text-emerald-400 mb-1">Minutos Marcha (ON)</label>
+            <input type="number" id="new-eq-cycle-on" min="1" max="1440" value="15" class="modal-input" />
+          </div>
+          <div>
+            <label class="block font-bold text-rose-400 mb-1">Minutos Descanso (OFF)</label>
+            <input type="number" id="new-eq-cycle-off" min="0" max="1440" value="5" class="modal-input" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Estado Conexión GPRS</label>
+            <select id="new-eq-online" class="modal-input">
+              <option value="true">Online (Conectado)</option>
+              <option value="false">En espera de enlace</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeCreateModal()" class="nav-pill-btn">Cancelar</button>
+          <button type="submit" class="nav-pill-btn primary px-6 py-2">
+            <i class="fa-solid fa-check"></i> Guardar y Vincular Equipo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTORIZACIÓN CON CREDENCIALES PARA BORRAR CONTROLADOR UNO POR UNO -->
+  <div id="modal-auth-delete-controller" class="modal-backdrop" style="z-index: 9995;">
+    <div class="bg-[#131c31] rounded-2xl max-w-md w-full shadow-2xl border border-rose-700/60 overflow-hidden my-auto">
+      <div class="bg-rose-700 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-shield-halved text-lg"></i>
+          <h3 class="font-extrabold text-sm tracking-wide uppercase">
+            Eliminar Controlador
+          </h3>
+        </div>
+        <button type="button" onclick="closeDeleteControllerAuthModal()" class="text-white/80 hover:text-white text-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="delete-controller-auth-form" onsubmit="confirmProtectedControllerDelete(event)" class="p-6 space-y-4 text-xs">
+        <div class="bg-rose-950/60 border border-rose-800 rounded-xl p-3.5 text-rose-100 space-y-1">
+          <p class="font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+            <span>Controlador a eliminar: <strong id="del-ctrl-target-name" class="underline">-</strong></span>
+          </p>
+          <p class="text-[11px] text-rose-200/80">
+            Esta acción eliminará el controlador y todas sus sondas vinculadas. Introduce tu usuario y contraseña de acceso para autorizar el borrado.
+          </p>
+        </div>
+
+        <div>
+          <label for="del-auth-user" class="block font-bold text-slate-300 mb-1">Usuario *</label>
+          <div class="relative">
+            <input
+              type="text"
+              id="del-auth-user"
+              required
+              autocomplete="off"
+              placeholder="Escribe tu usuario"
+              class="modal-input pl-9"
+            />
+            <i class="fa-solid fa-user text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+          </div>
+        </div>
+
+        <div>
+          <label for="del-auth-pass" class="block font-bold text-slate-300 mb-1">Contraseña *</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="del-auth-pass"
+              required
+              autocomplete="off"
+              placeholder="Escribe tu contraseña"
+              class="modal-input pl-9 pr-10"
+            />
+            <i class="fa-solid fa-lock text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <button
+              type="button"
+              onclick="toggleDeleteAuthPassVisibility()"
+              aria-label="Mostrar u ocultar contraseña"
+              class="text-slate-400 hover:text-white text-xs absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+            >
+              <i id="del-eye-icon" class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="del-auth-error" class="hidden bg-rose-950/80 border border-rose-700 text-rose-200 text-xs font-bold rounded-lg px-3 py-2 flex items-center gap-2">
+          <i class="fa-solid fa-circle-xmark"></i>
+          <span>Usuario o contraseña incorrectos. Borrado denegado.</span>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeDeleteControllerAuthModal()" class="nav-pill-btn">Cancelar</button>
+          <button type="submit" class="nav-pill-btn bg-rose-600 hover:bg-rose-500 text-white border-rose-500 px-5 py-2">
+            <i class="fa-solid fa-trash-can"></i> Eliminar Controlador
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GENERADOR DE CÓDIGO FIRMWARE PARA EL CONTROLADOR (COPIAR / DESCARGAR .INO) -->
+  <div id="modal-firmware" class="modal-backdrop">
+    <div class="bg-[#131c31] rounded-2xl max-w-3xl w-full shadow-2xl border border-[#2c3d5e] overflow-hidden my-auto">
+      <div class="bg-[#0891b2] text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-sm tracking-wide uppercase flex items-center gap-2">
+            <i class="fa-solid fa-microchip text-base"></i>
+            <span>Código de Programación del Controlador</span>
+          </h3>
+          <p id="fw-modal-subtitle" class="text-[11px] text-cyan-100 font-semibold mt-0.5">
+            Equipo: - | N. Serie: -
+          </p>
+        </div>
+        <button onclick="closeFirmwareModal()" class="text-white/80 hover:text-white text-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs max-h-[85vh] overflow-y-auto">
+        <div class="bg-[#19243d] p-4 rounded-xl border border-[#2c3d5e] space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="fw-board-type" class="block font-bold text-slate-300 mb-1">
+                <i class="fa-solid fa-microchip text-cyan-400 mr-1"></i> Controlador / Conectividad:
+              </label>
+              <select id="fw-board-type" onchange="onFirmwareOptionsChange()" class="modal-input py-2 px-3">
+                <option value="lilygo">LILYGO T-Call A7670E (Tarjeta SIM 4G)</option>
+                <option value="esp32_wifi">ESP32 Estándar (Conexión Wi-Fi)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="fw-probe-location" class="block font-bold text-slate-300 mb-1">
+                <i class="fa-solid fa-gauge-high text-cyan-400 mr-1"></i> Sondas ZE14-O3 Conectadas:
+              </label>
+              <select id="fw-probe-location" onchange="onFirmwareOptionsChange()" class="modal-input py-2 px-3">
+                <option value="exterior">1 Sonda ZE14-O3 Exterior (Máximo 3 ppm)</option>
+                <option value="interior">1 Sonda ZE14-O3 Interior (Rango hasta 18 ppm)</option>
+                <option value="ambas">2 Sondas ZE14-O3: Exterior (3 ppm) + Interior (18 ppm)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="fw-wifi-credentials" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#2c3d5e]">
+            <div>
+              <label for="fw-wifi-ssid" class="block font-bold text-slate-300 mb-1">
+                <i class="fa-solid fa-wifi text-cyan-400 mr-1"></i> Nombre de red Wi-Fi (SSID):
+              </label>
+              <input
+                type="text"
+                id="fw-wifi-ssid"
+                value="TU_RED_WIFI"
+                oninput="refreshFirmwarePreview()"
+                placeholder="Ej. OzonoTrade_WiFi"
+                class="modal-input py-1.5 px-3"
+              />
+            </div>
+            <div>
+              <label for="fw-wifi-pass" class="block font-bold text-slate-300 mb-1">
+                <i class="fa-solid fa-key text-cyan-400 mr-1"></i> Contraseña Wi-Fi:
+              </label>
+              <input
+                type="text"
+                id="fw-wifi-pass"
+                value="TU_CONTRASEÑA_WIFI"
+                oninput="refreshFirmwarePreview()"
+                placeholder="Contraseña de tu router"
+                class="modal-input py-1.5 px-3"
+              />
+            </div>
+          </div>
+
+          <!-- ESQUEMA DE PINES RECOMENDADO DINÁMICO -->
+          <div id="fw-pinout-box" class="bg-[#0d1526] border border-[#2c3d5e] rounded-lg p-3 text-[11px] text-slate-300 space-y-1"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#2c3d5e]">
+            <span id="fw-range-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-cyan-950 text-cyan-300 border border-cyan-700">
+              <i class="fa-solid fa-shield-halved"></i> Escala activa: Sonda Exterior · Límite máx. 3,00 ppm
+            </span>
+
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyFirmwareCode()" class="nav-pill-btn primary px-4 py-1.5">
+                <i class="fa-regular fa-copy"></i> Copiar código
+              </button>
+              <button type="button" onclick="downloadFirmwareFile()" class="nav-pill-btn px-4 py-1.5">
+                <i class="fa-solid fa-download"></i> Descargar .ino
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p id="fw-helper-text" class="text-[11px] text-slate-400">
+          El código ya lleva configurado el número de serie de este controlador, sus sondas ZE14-O3 vinculadas, consignas por días/horas, registros constantes en Firestore y el APN <strong>"TM"</strong> (Things Mobile). Solo tienes que copiarlo y pegarlo en <strong>Arduino IDE</strong>.
+        </p>
+
+        <textarea
+          id="fw-code-output"
+          readonly
+          rows="18"
+          class="w-full font-mono text-[11px] leading-relaxed bg-[#080d18] text-emerald-300 p-4 rounded-xl border border-[#25334f] outline-none select-all"
+        ></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="bg-[#0f172a] border-t border-[#25334f] py-3 px-6 mt-8 text-[11px] text-slate-400">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div>© PESYR 2026 - <a href="#" class="text-cyan-400 font-semibold hover:underline">pesyr.es</a></div>
+      <div>© OZONO TRADE TECHNOLOGY - <a href="#" class="text-cyan-400 font-semibold hover:underline">ozonotradetechnology.com</a></div>
+      <div>Att. Cliente: <strong class="text-slate-200">+34 916916663</strong></div>
+      <div id="footer-clock" class="text-cyan-400 font-bold">18:06:33</div>
+    </div>
+  </footer>
+
+  <!-- NOTIFICACIÓN FLOTANTE -->
+  <div id="toast">
+    <i class="fa-solid fa-circle-check text-[#22d3ee] text-lg"></i>
+    <span id="toast-msg">Operación realizada correctamente</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. CONFIGURACIÓN Y CONEXIÓN A FIREBASE CLOUD FIRESTORE
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyARZJX09-b4esUvdSEYR1wCwUFt8Z5X2mI",
+      authDomain: "ozono-trade-technology-20780.firebaseapp.com",
+      projectId: "ozono-trade-technology-20780",
+      storageBucket: "ozono-trade-technology-20780.firebasestorage.app",
+      messagingSenderId: "338206113655",
+      appId: "1:338206113655:web:885a77183c6ba4ce7f2b72",
+      measurementId: "G-LZM2LK2B0T"
+    };
+
+    let db = null;
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.firestore();
+    } catch (err) {
+      console.error("Error inicializando Firebase:", err);
+    }
+
+    function updateCloudBadge(status, text) {
+      const badge = document.getElementById("cloud-sync-badge");
+      if (!badge) return;
+      if (status === "ok") {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700";
+        badge.innerHTML = `<i class="fa-solid fa-cloud-check mr-1"></i>${text}`;
+      } else if (status === "syncing") {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700";
+        badge.innerHTML = `<i class="fa-solid fa-rotate fa-spin mr-1"></i>${text}`;
+      } else {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700";
+        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>${text}`;
+      }
+    }
+
+    function ensureEquipmentProbes(eq) {
+      if (Array.isArray(eq.probes) && eq.probes.length > 0) {
+        return eq.probes;
+      }
+      const list = [];
+      list.push({
+        id: "p_ext_1",
+        name: eq.probeExt || "SONDA-EXT-02",
+        type: "Exterior",
+        maxPpm: 3,
+        ppm: typeof eq.extPpm === "number" ? eq.extPpm : 0.00,
+        active: eq.probeExtActive !== false && !(eq.probeExt && eq.probeExt.toLowerCase().includes("sin sonda"))
+      });
+      list.push({
+        id: "p_int_1",
+        name: eq.probeInt || "SONDA-INT-01",
+        type: "Interior",
+        maxPpm: 18,
+        ppm: typeof eq.intPpm === "number" ? eq.intPpm : 0.00,
+        active: eq.probeIntActive !== false
+      });
+      eq.probes = list;
+      return list;
+    }
+
+    async function saveEquipmentToCloud(eq) {
+      if (!db) return;
+      updateCloudBadge("syncing", "Guardando en nube...");
+      try {
+        await db.collection("equipments").doc(String(eq.id)).set(eq);
+        updateCloudBadge("ok", "Sincronizado en la nube");
+      } catch (err) {
+        console.error("Error guardando en Firestore:", err);
+        updateCloudBadge("error", "Error al guardar en nube");
+        showToast("Aviso: No se pudo guardar en Firebase. Revisa las reglas de Firestore.");
+      }
+    }
+
+    async function deleteEquipmentFromCloud(eqId) {
+      if (!db) return;
+      updateCloudBadge("syncing", "Eliminando en nube...");
+      try {
+        await db.collection("equipments").doc(String(eqId)).delete();
+        updateCloudBadge("ok", "Sincronizado en la nube");
+      } catch (err) {
+        console.error("Error eliminando en Firestore:", err);
+        updateCloudBadge("error", "Error al eliminar en nube");
+        showToast("Aviso: No se pudo eliminar en Firebase. Revisa las reglas de Firestore.");
+      }
+    }
+
+    async function initCloudSync() {
+      if (!db) {
+        updateCloudBadge("error", "Sin conexión a Firebase");
+        return;
+      }
+      updateCloudBadge("syncing", "Cargando datos...");
+      try {
+        const snapshot = await db.collection("equipments").orderBy("id").get();
+        if (snapshot.empty) {
+          for (const eq of defaultEquipments) {
+            await db.collection("equipments").doc(String(eq.id)).set(eq);
+          }
+          equipments = defaultEquipments.map(item => ({ ...item }));
+        } else {
+          equipments = snapshot.docs.map(doc => {
+            const data = doc.data();
+            if (!Array.isArray(data.consignaBlocks) || data.consignaBlocks.length === 0) {
+              data.consignaBlocks = getDefaultConsignaBlocks();
+            }
+            ensureEquipmentProbes(data);
+            return data;
+          });
+        }
+
+        if (equipments.length > 0) {
+          const prevId = selectedEquipment ? selectedEquipment.id : 1;
+          selectedEquipment = equipments.find(e => e.id === prevId) || equipments[0];
+        }
+
+        updateCloudBadge("ok", "Sincronizado en la nube");
+        if (currentView === "list") {
+          renderFaultsPanel();
+          renderEquipmentTable();
+        } else if (currentView === "synoptic") {
+          updateSynopticView();
+          renderCharts();
+        } else if (currentView === "consignas") {
+          loadConsignasForm();
+        } else if (currentView === "logs") {
+          renderLogsTable();
+        }
+      } catch (err) {
+        console.error("Error leyendo Firestore:", err);
+        updateCloudBadge("error", "Modo local (revisar Firestore)");
+        showToast("No se pudo conectar con Firestore. Comprueba que la base de datos esté creada.");
+      }
+    }
+
+    // =========================================================================
+    // 1. CONTROL DE ACCESO (USUARIO Y CONTRASEÑA)
+    // =========================================================================
+    const AUTH_USER = "admin";
+    const AUTH_PASS = "ozono2026";
+    const SESSION_KEY = "ott_auth_session_v1";
+
+    function isAuthenticated() {
+      return sessionStorage.getItem(SESSION_KEY) === "1" || localStorage.getItem(SESSION_KEY) === "1";
+    }
+
+    function applyAuthGate() {
+      const gate = document.getElementById("auth-gate");
+      if (isAuthenticated()) {
+        gate.classList.add("hidden-gate");
+      } else {
+        gate.classList.remove("hidden-gate");
+        setTimeout(() => document.getElementById("login-user").focus(), 50);
+      }
+    }
+
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      const userVal = document.getElementById("login-user").value.trim();
+      const passVal = document.getElementById("login-pass").value;
+      const remember = document.getElementById("login-remember").checked;
+      const errorBox = document.getElementById("login-error");
+
+      if (userVal === AUTH_USER && passVal === AUTH_PASS) {
+        errorBox.classList.add("hidden");
+        if (remember) {
+          localStorage.setItem(SESSION_KEY, "1");
+        } else {
+          sessionStorage.setItem(SESSION_KEY, "1");
+        }
+        document.getElementById("login-pass").value = "";
+        applyAuthGate();
+        showToast("Sesión iniciada correctamente");
+      } else {
+        errorBox.classList.remove("hidden");
+      }
+    }
+
+    function logoutSession() {
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById("login-user").value = "";
+      document.getElementById("login-pass").value = "";
+      document.getElementById("login-error").classList.add("hidden");
+      applyAuthGate();
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById("login-pass");
+      const icon = document.getElementById("eye-icon");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+      } else {
+        input.type = "password";
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+      }
+    }
+
+    // =========================================================================
+    // 2. BASE DE DATOS INICIAL DE LOS EQUIPOS Y SUS SONDAS VINCULADAS
+    // =========================================================================
+    function getDefaultConsignaBlocks() {
+      return [
+        {
+          title: "Parámetros Operativos - Control O3 Interior 1",
+          days: [true, true, true, true, true, true, true],
+          hIni1: "00:00",
+          hFin1: "23:59",
+          hIni2: "00:00",
+          hFin2: "23:59",
+          marcha: "0.300",
+          paro: "0.400"
+        },
+        {
+          title: "Parámetros Operativos - Control O3 Interior 2",
+          days: [false, false, false, false, false, false, false],
+          hIni1: "00:00",
+          hFin1: "23:59",
+          hIni2: "00:00",
+          hFin2: "23:59",
+          marcha: "4.000",
+          paro: "6.000"
+        }
+      ];
+    }
+
+    const rawDefaultEquipments = [
+      { id: 1, name: "Hotel Tembo Barcelona", subName: "BARCELONA", serial: "20017", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 42, lastComm: "29/11/2026 18:07:00", online: true, extPpm: 0.00, intPpm: 0.00, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 2, name: "IN VITRO INVERNADERO", subName: "AGRICULTURA", serial: "20033", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-01", probeExtActive: true, genModel: "Generador O3 60g/h (Relé 1)", coverage: 46, lastComm: "18/11/2026 06:00:03", online: false, extPpm: 0.02, intPpm: 0.14, genOn: false, mode: "AUTO", pilotAlarm: true, permit: true, cycleOn: 20, cycleOff: 10, cycleActive: true },
+      { id: 3, name: "FIV OBRADORS", subName: "OBRADOR", serial: "20034", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 10g/h (Relé 1)", coverage: 39, lastComm: "29/11/2026 18:02:01", online: true, extPpm: 0.00, intPpm: 0.25, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 4, name: "Happy Bar Tapas y Cocktail", subName: "HOSTELERÍA", serial: "20117", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: false, genModel: "Generador O3 10g/h (Relé 1)", coverage: 77, lastComm: "29/11/2026 18:05:00", online: true, extPpm: 0.00, intPpm: 0.18, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 10, cycleOff: 10, cycleActive: true },
+      { id: 5, name: "Restaurante El Toro", subName: "HOSTELERÍA", serial: "20121", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 10g/h (Relé 1)", coverage: 52, lastComm: "29/11/2026 18:04:00", online: true, extPpm: 0.00, intPpm: 0.31, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 6, name: "La Paella de Su - Diagonal", subName: "BARCELONA", serial: "20128", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 42, lastComm: "29/11/2026 18:03:14", online: true, extPpm: 0.00, intPpm: 0.22, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 7, name: "La Paella de Su - Pau Claris", subName: "BARCELONA", serial: "20129", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 39, lastComm: "29/11/2026 18:06:00", online: true, extPpm: 0.01, intPpm: 0.19, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 8, name: "Hotel Eurostars Barcelona Central", subName: "BARCELONA", serial: "20130", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 39, lastComm: "29/11/2026 18:05:00", online: true, extPpm: 0.00, intPpm: 0.08, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 12, cycleOff: 8, cycleActive: true },
+      { id: 9, name: "Sosa Ingredients", subName: "INDUSTRIA", serial: "20141", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 60g/h (Relé 1)", coverage: 45, lastComm: "29/11/2026 18:02:00", online: true, extPpm: 0.02, intPpm: 0.35, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 20, cycleOff: 5, cycleActive: true },
+      { id: 10, name: "Restaurante Romani de Breda", subName: "BREDA", serial: "20143", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 10g/h (Relé 1)", coverage: 66, lastComm: "29/11/2026 18:06:00", online: true, extPpm: 0.00, intPpm: 0.27, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 11, name: "Restaurante La Marimba", subName: "HOSTELERÍA", serial: "20145", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: false, genModel: "Generador O3 10g/h (Relé 1)", coverage: 74, lastComm: "29/11/2026 18:02:00", online: true, extPpm: 0.00, intPpm: 0.21, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 12, name: "Hotel Eurostars Maritim 1", subName: "HOTEL", serial: "20152", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 19, lastComm: "08/11/2026 14:40:00", online: false, extPpm: 0.00, intPpm: 0.00, genOn: false, mode: "MAN", pilotAlarm: false, permit: false, cycleOn: 15, cycleOff: 5, cycleActive: false },
+      { id: 13, name: "Hotel Eurostars Maritim 2", subName: "HOTEL", serial: "20153", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 61, lastComm: "29/11/2026 18:05:10", online: true, extPpm: 0.00, intPpm: 0.15, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 14, name: "Hotel Praktik Rambla", subName: "BARCELONA", serial: "20158", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 58, lastComm: "29/11/2026 18:06:22", online: true, extPpm: 0.01, intPpm: 0.29, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 15, name: "Hotel Praktik Bakery", subName: "BARCELONA", serial: "20160", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 10g/h (Relé 1)", coverage: 64, lastComm: "29/11/2026 18:04:45", online: true, extPpm: 0.00, intPpm: 0.33, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 16, name: "Cárnicas Girona Norte", subName: "INDUSTRIA", serial: "20165", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 60g/h (Relé 1)", coverage: 71, lastComm: "29/11/2026 18:06:50", online: true, extPpm: 0.02, intPpm: 0.38, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 25, cycleOff: 5, cycleActive: true },
+      { id: 17, name: "Marisquería Port Vell", subName: "BARCELONA", serial: "20171", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 10g/h (Relé 1)", coverage: 49, lastComm: "29/11/2026 18:01:30", online: true, extPpm: 0.00, intPpm: 0.24, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 18, name: "Bodega Sant Sadurní", subName: "PENEDÈS", serial: "20174", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 55, lastComm: "29/11/2026 18:05:40", online: true, extPpm: 0.00, intPpm: 0.19, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 10, cycleOff: 10, cycleActive: true },
+      { id: 19, name: "Clínica Dental Diagonal", subName: "SALUD", serial: "20180", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: false, genModel: "Generador O3 10g/h (Relé 1)", coverage: 82, lastComm: "29/11/2026 18:07:02", online: true, extPpm: 0.00, intPpm: 0.11, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 20, name: "Gimnasio Metropolitan Sagrada", subName: "DEPORTE", serial: "20185", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 20g/h (Relé 1)", coverage: 68, lastComm: "29/11/2026 18:03:55", online: true, extPpm: 0.01, intPpm: 0.17, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 15, cycleOff: 5, cycleActive: true },
+      { id: 21, name: "Logística Frío Vallès", subName: "ALMACÉN", serial: "20192", probeInt: "SONDA-INT-01", probeIntActive: true, probeExt: "SONDA-EXT-02", probeExtActive: true, genModel: "Generador O3 60g/h (Relé 1)", coverage: 47, lastComm: "29/11/2026 18:06:11", online: true, extPpm: 0.01, intPpm: 0.36, genOn: true, mode: "AUTO", pilotAlarm: false, permit: true, cycleOn: 20, cycleOff: 10, cycleActive: true }
+    ];
+
+    const defaultEquipments = rawDefaultEquipments.map(item => {
+      const copy = { ...item, consignaBlocks: getDefaultConsignaBlocks() };
+      ensureEquipmentProbes(copy);
+      return copy;
+    });
+
+    let equipments = defaultEquipments.map(item => ({
+      ...item,
+      probes: item.probes.map(p => ({ ...p })),
+      consignaBlocks: getDefaultConsignaBlocks()
+    }));
+    let selectedEquipment = equipments[0];
+    let currentView = 'list';
+    let mainChartInstance = null;
+    let covChartInstance = null;
+    let synMainChartInstance = null;
+    let synCovChartInstance = null;
+
+    // =========================================================================
+    // 2B. DETECCIÓN DE AVERÍAS Y ANOMALÍAS EN SONDAS Y CONTROLADORES
+    // =========================================================================
+    function analyzeSystemFaults() {
+      const faults = [];
+
+      equipments.forEach(eq => {
+        const probes = ensureEquipmentProbes(eq);
+        const activeProbes = probes.filter(p => p.active);
+
+        if (!eq.online) {
+          const probeNames = activeProbes.length > 0
+            ? activeProbes.map(p => p.name).join(', ')
+            : 'Sin sondas vinculadas';
+          faults.push({
+            eqId: eq.id,
+            eqName: eq.name,
+            serial: eq.serial,
+            probeName: probeNames,
+            severity: 'critical',
+            targetView: 'synoptic',
+            anomaly: `Controlador sin conexión GPRS (última comunicación: ${eq.lastComm})`
+          });
+        }
+
+        if (activeProbes.length === 0) {
+          faults.push({
+            eqId: eq.id,
+            eqName: eq.name,
+            serial: eq.serial,
+            probeName: 'Ninguna sonda activa',
+            severity: 'critical',
+            targetView: 'synoptic',
+            anomaly: 'Todas las sondas del controlador están desactivadas o desconectadas'
+          });
+        }
+
+        probes.forEach(probe => {
+          if (!probe.active) {
+            faults.push({
+              eqId: eq.id,
+              eqName: eq.name,
+              serial: eq.serial,
+              probeName: `${probe.name} (${probe.type})`,
+              severity: 'warning',
+              targetView: 'synoptic',
+              anomaly: 'Sonda desconectada / desactivada en el sistema (no registra en gráfica)'
+            });
+            return;
+          }
+
+          const val = probe.ppm;
+          const maxRange = Number(probe.maxPpm) || 10;
+
+          if (val === null || val === undefined || Number.isNaN(Number(val)) || Number(val) < 0) {
+            faults.push({
+              eqId: eq.id,
+              eqName: eq.name,
+              serial: eq.serial,
+              probeName: `${probe.name} (${probe.type})`,
+              severity: 'critical',
+              targetView: 'charts',
+              anomaly: 'Error de lectura en gráfica: señal nula o fuera de rango inferior (< 0 ppm)'
+            });
+            return;
+          }
+
+          if (Number(val) > maxRange) {
+            faults.push({
+              eqId: eq.id,
+              eqName: eq.name,
+              serial: eq.serial,
+              probeName: `${probe.name} (${probe.type})`,
+              severity: 'critical',
+              targetView: 'charts',
+              anomaly: `Lectura fuera de escala en gráfica (${Number(val).toFixed(2).replace('.', ',')} ppm > máx. ${maxRange} ppm)`
+            });
+          }
+
+          if (probe.type === 'Interior' && Number(val) === 0 && eq.genOn && eq.online) {
+            faults.push({
+              eqId: eq.id,
+              eqName: eq.name,
+              serial: eq.serial,
+              probeName: `${probe.name} (${probe.type})`,
+              severity: 'warning',
+              targetView: 'charts',
+              anomaly: 'Gráfica plana en 0,00 ppm con generador ON (posible sonda sin lectura o falta de producción O3)'
+            });
+          }
+
+          const paroO3Limit = eq.pilotConfig && eq.pilotConfig.paroo3 ? parseFloat(eq.pilotConfig.paroo3) : 0.200;
+          if (probe.type === 'Exterior' && Number(val) >= paroO3Limit) {
+            faults.push({
+              eqId: eq.id,
+              eqName: eq.name,
+              serial: eq.serial,
+              probeName: `${probe.name} (${probe.type})`,
+              severity: 'critical',
+              targetView: 'charts',
+              anomaly: `Nivel alto de ozono exterior en gráfica (${Number(val).toFixed(3).replace('.', ',')} ppm ≥ ${paroO3Limit.toFixed(3).replace('.', ',')} ppm)`
+            });
+          }
+        });
+
+        if (eq.pilotAlarm) {
+          faults.push({
+            eqId: eq.id,
+            eqName: eq.name,
+            serial: eq.serial,
+            probeName: activeProbes.map(p => p.name).join(', ') || 'Controlador #' + eq.serial,
+            severity: 'critical',
+            targetView: 'synoptic',
+            anomaly: 'Alarma de piloto activada (paro de seguridad por nivel de ozono)'
+          });
+        }
+
+        if (!eq.permit) {
+          faults.push({
+            eqId: eq.id,
+            eqName: eq.name,
+            serial: eq.serial,
+            probeName: activeProbes.map(p => p.name).join(', ') || 'Controlador #' + eq.serial,
+            severity: 'warning',
+            targetView: 'synoptic',
+            anomaly: 'Permiso O3 Aire deshabilitado (generación bloqueada)'
+          });
+        }
+
+        if (eq.online && Number(eq.coverage) < 25) {
+          faults.push({
+            eqId: eq.id,
+            eqName: eq.name,
+            serial: eq.serial,
+            probeName: 'Módulo GPRS #' + eq.serial,
+            severity: 'warning',
+            targetView: 'charts',
+            anomaly: `Cobertura GPRS muy baja (${eq.coverage}%), riesgo de cortes en el registro gráfico`
+          });
+        }
+      });
+
+      return faults;
+    }
+
+    function renderFaultsPanel() {
+      const panel = document.getElementById('faults-panel');
+      const iconBox = document.getElementById('faults-icon-box');
+      const badge = document.getElementById('faults-count-badge');
+      const container = document.getElementById('faults-list-container');
+      if (!panel || !container) return;
+
+      const faults = analyzeSystemFaults();
+
+      if (faults.length === 0) {
+        panel.className = 'panel-card p-5 border-l-4 border-emerald-500';
+        iconBox.className = 'w-8 h-8 rounded-lg bg-emerald-950 text-emerald-400 border border-emerald-800 flex items-center justify-center';
+        iconBox.innerHTML = '<i class="fa-solid fa-circle-check text-sm"></i>';
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
+        badge.textContent = '0 averías · Todo operativo';
+        container.innerHTML = `
+          <div class="bg-emerald-950/50 border border-emerald-800 rounded-lg px-4 py-3 text-xs font-semibold text-emerald-200 flex items-center gap-2">
+            <i class="fa-solid fa-shield-check text-emerald-400"></i>
+            <span>Todas las sondas y controladores están conectados y marcando correctamente en sus gráficas.</span>
+          </div>
+        `;
+        return;
+      }
+
+      const criticalCount = faults.filter(f => f.severity === 'critical').length;
+      panel.className = `panel-card p-5 border-l-4 ${criticalCount > 0 ? 'border-rose-500' : 'border-amber-500'}`;
+      iconBox.className = `w-8 h-8 rounded-lg ${criticalCount > 0 ? 'bg-rose-950 text-rose-400 border border-rose-800' : 'bg-amber-950 text-amber-400 border border-amber-800'} flex items-center justify-center`;
+      iconBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-sm"></i>';
+      badge.className = `text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${criticalCount > 0 ? 'bg-rose-950 text-rose-300 border-rose-700' : 'bg-amber-950 text-amber-300 border-amber-700'} border`;
+      badge.textContent = `${faults.length} incidencia${faults.length === 1 ? '' : 's'} detectada${faults.length === 1 ? '' : 's'}`;
+
+      const rowsHtml = faults.map(f => {
+        const isCrit = f.severity === 'critical';
+        const badgeStyle = isCrit
+          ? 'bg-rose-950/80 text-rose-200 border-rose-700'
+          : 'bg-amber-950/80 text-amber-200 border-amber-700';
+        const iconHtml = isCrit
+          ? '<i class="fa-solid fa-circle-exclamation text-rose-400"></i>'
+          : '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>';
+
+        return `
+          <tr onclick="navigateTo('${f.targetView}', ${f.eqId})" class="border-b border-[#25334f] hover:bg-[#1f3052] cursor-pointer transition">
+            <td class="py-2.5 px-3 font-extrabold text-white whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                ${iconHtml}
+                <span>${f.probeName}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-cyan-300 font-bold whitespace-nowrap">
+              ${f.eqName} <span class="text-slate-400 font-mono text-[10px]">(#${f.serial})</span>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="inline-block ${badgeStyle} border px-2.5 py-0.5 rounded-md text-[11px] font-semibold">
+                ${f.anomaly}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <span class="text-[11px] font-bold text-cyan-400 hover:underline">
+                Revisar <i class="fa-solid fa-arrow-right ml-0.5"></i>
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="overflow-x-auto max-h-60 overflow-y-auto rounded-lg border border-[#2c3d5e]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-[#19243d] border-b border-[#2c3d5e] text-[11px] font-extrabold text-cyan-200 sticky top-0">
+              <tr>
+                <th class="py-2 px-3">Sonda / Elemento</th>
+                <th class="py-2 px-3">Instalación / Controlador</th>
+                <th class="py-2 px-3">Anomalía detectada</th>
+                <th class="py-2 px-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#25334f] bg-[#131c31]">
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // 3. NAVEGACIÓN ENTRE LAS 5 VISTAS
+    function navigateTo(viewName, equipmentId = null) {
+      if (equipmentId !== null) {
+        selectedEquipment = equipments.find(e => e.id === equipmentId) || equipments[0];
+      }
+
+      currentView = viewName;
+
+      ['view-list', 'view-synoptic', 'view-charts', 'view-consignas', 'view-logs'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      const titleEl = document.getElementById('header-title');
+      const rightBrandEl = document.getElementById('header-right-brand');
+
+      if (viewName === 'list') {
+        titleEl.textContent = "Controladores Ozono Trade Technology";
+        rightBrandEl.innerHTML = `
+          <div class="text-right leading-none select-none">
+            <div class="font-black text-2xl tracking-tight text-white">
+              EUO<span class="text-cyan-400 text-lg align-sub">3</span><span class="bg-cyan-500 text-[#061220] px-1.5 py-0.5 rounded-sm ml-0.5">TA</span><span class="text-xs font-bold text-slate-400">.org</span>
+            </div>
+            <div class="text-[9px] font-semibold text-slate-400 tracking-tight mt-0.5">European Ozone Trade Association</div>
+          </div>
+        `;
+        document.getElementById('view-list').classList.remove('hidden');
+        renderFaultsPanel();
+        renderEquipmentTable();
+      } else {
+        if (!selectedEquipment) {
+          navigateTo('list');
+          return;
+        }
+        const parts = selectedEquipment.name.split(' ');
+        const mainWord = parts.length > 1 ? parts[1].toUpperCase() : parts[0].toUpperCase();
+        rightBrandEl.innerHTML = `
+          <div class="text-center leading-none select-none">
+            <div class="font-black text-2xl tracking-tight text-white">${mainWord}</div>
+            <div class="text-[10px] font-bold tracking-[0.22em] text-cyan-300 mt-0.5">${selectedEquipment.subName}</div>
+          </div>
+        `;
+
+        if (viewName === 'synoptic') {
+          titleEl.textContent = selectedEquipment.name;
+          document.getElementById('view-synoptic').classList.remove('hidden');
+          updateSynopticView();
+          renderCharts();
+        } else if (viewName === 'charts') {
+          titleEl.textContent = `Registro Gráfico ${selectedEquipment.name}`;
+          document.getElementById('view-charts').classList.remove('hidden');
+          renderCharts();
+        } else if (viewName === 'consignas') {
+          titleEl.textContent = `Consignas ${selectedEquipment.name}`;
+          document.getElementById('view-consignas').classList.remove('hidden');
+          loadConsignasForm();
+        } else if (viewName === 'logs') {
+          titleEl.textContent = selectedEquipment.name;
+          document.getElementById('view-logs').classList.remove('hidden');
+          renderLogsTable();
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 4. RENDERIZAR LISTADO DIRECTO DE EQUIPOS (VISTA 1) + ELIMINACIÓN PROTEGIDA DE CONTROLADOR
+    let pendingControllerDeleteId = null;
+
+    function requestProtectedControllerDelete(eqId) {
+      const eq = equipments.find(item => item.id === Number(eqId));
+      if (!eq) return;
+
+      pendingControllerDeleteId = eq.id;
+      document.getElementById('del-ctrl-target-name').textContent = `${eq.name} (N. Serie #${eq.serial})`;
+      document.getElementById('del-auth-user').value = '';
+      document.getElementById('del-auth-pass').value = '';
+      document.getElementById('del-auth-pass').type = 'password';
+      document.getElementById('del-eye-icon').className = 'fa-solid fa-eye';
+      document.getElementById('del-auth-error').classList.add('hidden');
+      document.getElementById('modal-auth-delete-controller').classList.add('open');
+      setTimeout(() => document.getElementById('del-auth-user').focus(), 50);
+    }
+
+    function closeDeleteControllerAuthModal() {
+      pendingControllerDeleteId = null;
+      document.getElementById('modal-auth-delete-controller').classList.remove('open');
+    }
+
+    function toggleDeleteAuthPassVisibility() {
+      const input = document.getElementById('del-auth-pass');
+      const icon = document.getElementById('del-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+
+    async function confirmProtectedControllerDelete(event) {
+      event.preventDefault();
+      if (pendingControllerDeleteId === null) return;
+
+      const userInput = document.getElementById('del-auth-user').value.trim();
+      const passInput = document.getElementById('del-auth-pass').value;
+      const errorBox = document.getElementById('del-auth-error');
+
+      if (userInput !== AUTH_USER || passInput !== AUTH_PASS) {
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      errorBox.classList.add('hidden');
+      const targetId = pendingControllerDeleteId;
+      const targetEq = equipments.find(item => item.id === targetId);
+      const targetName = targetEq ? `${targetEq.name} (#${targetEq.serial})` : `#${targetId}`;
+
+      closeDeleteControllerAuthModal();
+
+      equipments = equipments.filter(item => item.id !== targetId);
+      if (selectedEquipment && selectedEquipment.id === targetId) {
+        selectedEquipment = equipments[0] || null;
+      }
+
+      renderFaultsPanel();
+      renderEquipmentTable();
+      await deleteEquipmentFromCloud(targetId);
+      showToast(`Controlador "${targetName}" eliminado correctamente.`);
+    }
+
+    function renderEquipmentTable() {
+      const tbody = document.getElementById('equipment-tbody');
+      tbody.innerHTML = '';
+
+      equipments.forEach(eq => {
+        const probes = ensureEquipmentProbes(eq);
+        const activeProbes = probes.filter(p => p.active);
+
+        const tr = document.createElement('tr');
+        tr.className = 'equipo-row border-b border-[#25334f] transition';
+        tr.onclick = () => navigateTo('synoptic', eq.id);
+
+        const gprsColor = eq.online ? 'bg-emerald-400' : 'bg-rose-500';
+
+        let sondasBadges = '';
+        if (activeProbes.length > 0) {
+          sondasBadges = activeProbes.map(p => {
+            const colorClass = p.type === 'Interior'
+              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700'
+              : 'bg-cyan-950/80 text-cyan-300 border-cyan-700';
+            return `<span class="inline-block ${colorClass} border px-2 py-0.5 rounded-full text-[10px] font-bold m-0.5"><i class="fa-solid fa-check mr-0.5"></i>${p.name}</span>`;
+          }).join('');
+        } else {
+          sondasBadges = `<span class="bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded-full text-[10px] font-bold">Sin sondas activas</span>`;
+        }
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 text-cyan-300 font-bold hover:underline">${eq.name}</td>
+          <td class="py-3 px-4 text-center text-slate-200 font-mono">${eq.serial}</td>
+          <td class="py-3 px-4 text-center text-slate-300">${sondasBadges}</td>
+          <td class="py-3 px-4 text-center text-slate-200">${eq.coverage}%</td>
+          <td class="py-3 px-4 text-center text-slate-300">${eq.lastComm}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="inline-block w-3.5 h-3.5 rounded-full ${gprsColor} border-2 border-slate-900 shadow-sm" title="${eq.online ? 'Conectado GPRS' : 'Sin comunicación reciente'}"></span>
+          </td>
+          <td class="py-3 px-4 text-center" onclick="event.stopPropagation()">
+            <div class="inline-flex items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onclick="openFirmwareModal(${eq.id})"
+                class="nav-pill-btn py-1 px-3 text-[11px]"
+                title="Copiar o descargar código Arduino para el controlador #${eq.serial}"
+              >
+                <i class="fa-solid fa-code"></i> Código
+              </button>
+              <button
+                type="button"
+                onclick="requestProtectedControllerDelete(${eq.id})"
+                class="nav-pill-btn py-1 px-2.5 text-[11px] text-rose-300 hover:bg-rose-950 hover:border-rose-500"
+                title="Eliminar controlador #${eq.serial} (requiere usuario y contraseña)"
+              >
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const totalCount = equipments.length;
+      const rangeText = totalCount > 0 ? `1-${totalCount} de ${totalCount}` : '0 de 0';
+      document.getElementById('table-subtitle').textContent = `Ozono Trade Technology · Controladores ${rangeText}`;
+      document.getElementById('visible-count-text').textContent = `${totalCount} equipo(s) activo(s) en el sistema · Pulsa sobre cualquier instalación para abrir su panel`;
+    }
+
+    // 5. MODAL DE CREACIÓN Y CONFIGURACIÓN DINÁMICA DE SONDAS
+    let modalProbesDraft = [];
+
+    function renderModalProbesList() {
+      const container = document.getElementById('modal-probes-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      modalProbesDraft.forEach((probe, idx) => {
+        const row = document.createElement('div');
+        row.className = 'bg-[#131c31] p-3 rounded-lg border border-[#2c3d5e] space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-slate-200 text-[11px]">
+              <i class="fa-solid fa-satellite-dish text-cyan-400 mr-1"></i> Sonda #${idx + 1}
+            </span>
+            <div class="flex items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  ${probe.active ? 'checked' : ''}
+                  onchange="toggleDraftProbeActive(${idx}, this.checked)"
+                  class="accent-[#06b6d4] w-4 h-4"
+                />
+                <span class="text-[10px] font-extrabold uppercase ${probe.active ? 'text-emerald-400' : 'text-slate-500'}">
+                  ${probe.active ? 'Activa' : 'Desactivada'}
+                </span>
+              </label>
+              ${modalProbesDraft.length > 1 ? `
+                <button
+                  type="button"
+                  onclick="removeModalProbeRow(${idx})"
+                  class="text-rose-400 hover:text-rose-300 text-xs px-1.5 py-0.5 rounded hover:bg-rose-950 cursor-pointer"
+                  title="Eliminar esta sonda"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-6">
+              <label class="block text-[10px] text-slate-400 mb-0.5">Identificador / Nombre Sonda</label>
+              <input
+                type="text"
+                value="${probe.name.replace(/"/g, '&quot;')}"
+                ${!probe.active ? 'disabled' : ''}
+                oninput="updateDraftProbeField(${idx}, 'name', this.value)"
+                placeholder="Ej. SONDA-INT-02"
+                class="modal-input py-1.5 text-xs"
+              />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] text-slate-400 mb-0.5">Ubicación</label>
+              <select
+                ${!probe.active ? 'disabled' : ''}
+                onchange="updateDraftProbeField(${idx}, 'type', this.value)"
+                class="modal-input py-1.5 text-xs"
+              >
+                <option value="Interior" ${probe.type === 'Interior' ? 'selected' : ''}>Interior</option>
+                <option value="Exterior" ${probe.type === 'Exterior' ? 'selected' : ''}>Exterior</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] text-slate-400 mb-0.5">Rango Máx (PPM)</label>
+              <input
+                type="number"
+                step="0.1"
+                min="0.1"
+                max="100"
+                value="${probe.maxPpm}"
+                ${!probe.active ? 'disabled' : ''}
+                oninput="updateDraftProbeField(${idx}, 'maxPpm', parseFloat(this.value) || 10)"
+                class="modal-input py-1.5 text-xs"
+              />
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addModalProbeRow() {
+      const nextNum = modalProbesDraft.length + 1;
+      modalProbesDraft.push({
+        id: 'p_' + Date.now() + '_' + nextNum,
+        name: `SONDA-INT-0${nextNum}`,
+        type: 'Interior',
+        maxPpm: 18,
+        ppm: 0.00,
+        active: true
+      });
+      renderModalProbesList();
+    }
+
+    function removeModalProbeRow(idx) {
+      if (modalProbesDraft.length <= 1) return;
+      modalProbesDraft.splice(idx, 1);
+      renderModalProbesList();
+    }
+
+    function toggleDraftProbeActive(idx, isChecked) {
+      if (!modalProbesDraft[idx]) return;
+      modalProbesDraft[idx].active = isChecked;
+      renderModalProbesList();
+    }
+
+    function updateDraftProbeField(idx, field, value) {
+      if (!modalProbesDraft[idx]) return;
+      modalProbesDraft[idx][field] = value;
+      if (field === 'type') {
+        modalProbesDraft[idx].maxPpm = value === 'Exterior' ? 3 : 18;
+        renderModalProbesList();
+      }
+    }
+
+    function openCreateModal() {
+      document.getElementById('edit-eq-id').value = '';
+      document.getElementById('modal-title-text').textContent = 'Alta de Nueva Instalación y Vinculación de Sondas';
+      document.getElementById('new-eq-name').value = '';
+      document.getElementById('new-eq-subname').value = 'BARCELONA';
+      const nextSerialNum = equipments.length > 0 ? Math.max(...equipments.map(x => parseInt(x.serial) || 20193)) + 1 : 20001;
+      document.getElementById('new-eq-serial').value = String(nextSerialNum);
+      document.getElementById('new-eq-cycle-on').value = 15;
+      document.getElementById('new-eq-cycle-off').value = 5;
+      document.getElementById('new-eq-online').value = 'true';
+
+      modalProbesDraft = [
+        { id: 'p_ext_1', name: 'SONDA-EXT-02', type: 'Exterior', maxPpm: 3, ppm: 0.00, active: true },
+        { id: 'p_int_1', name: 'SONDA-INT-01', type: 'Interior', maxPpm: 18, ppm: 0.00, active: true }
+      ];
+      renderModalProbesList();
+      document.getElementById('create-modal').classList.add('open');
+    }
+
+    function openLinkModal() {
+      const eq = selectedEquipment;
+      const currentProbes = ensureEquipmentProbes(eq);
+
+      document.getElementById('edit-eq-id').value = eq.id;
+      document.getElementById('modal-title-text').textContent = `Configurar y Añadir Sondas: ${eq.name}`;
+      document.getElementById('new-eq-name').value = eq.name;
+      document.getElementById('new-eq-subname').value = eq.subName;
+      document.getElementById('new-eq-serial').value = eq.serial;
+      document.getElementById('new-eq-gen-model').value = eq.genModel;
+      document.getElementById('new-eq-cycle-on').value = eq.cycleOn;
+      document.getElementById('new-eq-cycle-off').value = eq.cycleOff;
+      document.getElementById('new-eq-online').value = String(eq.online);
+
+      modalProbesDraft = currentProbes.map(p => ({ ...p }));
+      renderModalProbesList();
+      document.getElementById('create-modal').classList.add('open');
+    }
+
+    function closeCreateModal() {
+      document.getElementById('create-modal').classList.remove('open');
+    }
+
+    async function handleSaveNewEquipment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-eq-id').value;
+      const name = document.getElementById('new-eq-name').value.trim();
+      const subName = document.getElementById('new-eq-subname').value.trim().toUpperCase();
+      const serial = document.getElementById('new-eq-serial').value.trim();
+      const genModel = document.getElementById('new-eq-gen-model').value;
+      const cycleOn = parseInt(document.getElementById('new-eq-cycle-on').value) || 15;
+      const cycleOff = parseInt(document.getElementById('new-eq-cycle-off').value) || 5;
+      const online = document.getElementById('new-eq-online').value === 'true';
+
+      const cleanedProbes = modalProbesDraft.map((p, i) => ({
+        id: p.id || `p_${Date.now()}_${i}`,
+        name: (p.name || `SONDA-${i + 1}`).trim(),
+        type: p.type || 'Interior',
+        maxPpm: Number(p.maxPpm) || (p.type === 'Exterior' ? 3 : 18),
+        ppm: typeof p.ppm === 'number' ? p.ppm : 0.00,
+        active: Boolean(p.active)
+      }));
+
+      const firstInt = cleanedProbes.find(p => p.type === 'Interior') || cleanedProbes[0];
+      const firstExt = cleanedProbes.find(p => p.type === 'Exterior');
+
+      const now = new Date();
+      const formattedNow = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${now.toTimeString().split(' ')[0]}`;
+
+      if (editId) {
+        const eq = equipments.find(item => item.id === parseInt(editId));
+        if (eq) {
+          eq.name = name;
+          eq.subName = subName;
+          eq.serial = serial;
+          eq.probes = cleanedProbes;
+          eq.probeInt = firstInt ? firstInt.name : 'SONDA-INT-01';
+          eq.probeIntActive = firstInt ? firstInt.active : false;
+          eq.probeExt = firstExt ? firstExt.name : 'SONDA-EXT-02';
+          eq.probeExtActive = firstExt ? firstExt.active : false;
+          eq.genModel = genModel;
+          eq.cycleOn = cycleOn;
+          eq.cycleOff = cycleOff;
+          eq.online = online;
+          selectedEquipment = eq;
+          updateSynopticView();
+          renderFaultsPanel();
+          document.getElementById('header-title').textContent = eq.name;
+          await saveEquipmentToCloud(eq);
+          showToast(`Sondas actualizadas (${cleanedProbes.length} configuradas) en ${eq.name}`);
+        }
+        closeCreateModal();
+      } else {
+        const newId = equipments.length > 0 ? Math.max(...equipments.map(x => x.id)) + 1 : 1;
+        const newObj = {
+          id: newId,
+          name,
+          subName,
+          serial,
+          probes: cleanedProbes,
+          probeInt: firstInt ? firstInt.name : 'SONDA-INT-01',
+          probeIntActive: firstInt ? firstInt.active : false,
+          probeExt: firstExt ? firstExt.name : 'SONDA-EXT-02',
+          probeExtActive: firstExt ? firstExt.active : false,
+          genModel,
+          coverage: online ? 68 : 0,
+          lastComm: formattedNow,
+          online,
+          extPpm: 0.00,
+          intPpm: 0.00,
+          genOn: online,
+          mode: "AUTO",
+          pilotAlarm: false,
+          permit: true,
+          cycleOn,
+          cycleOff,
+          cycleActive: true,
+          consignaBlocks: getDefaultConsignaBlocks(),
+          pilotConfig: {
+            apagado: "0.100",
+            encendido: "0.200",
+            finparada: "0.100",
+            paroo3: "0.200"
+          }
+        };
+        equipments.push(newObj);
+        selectedEquipment = newObj;
+        renderFaultsPanel();
+        renderEquipmentTable();
+        await saveEquipmentToCloud(newObj);
+        closeCreateModal();
+        openFirmwareModal(newObj.id);
+        showToast(`Equipo "${name}" creado. Copia o descarga su código Arduino.`);
+      }
+    }
+
+    // 6. ACTUALIZAR VISTA SINÓPTICO Y ACTIVAR/DESACTIVAR SONDAS (VISTA 2)
+    async function toggleProbeByIndex(idx) {
+      const probes = ensureEquipmentProbes(selectedEquipment);
+      if (!probes[idx]) return;
+      probes[idx].active = !probes[idx].active;
+      showToast(`${probes[idx].name} ${probes[idx].active ? 'ACTIVADA' : 'DESACTIVADA'}`);
+      updateSynopticView();
+      renderCharts();
+      renderFaultsPanel();
+      await saveEquipmentToCloud(selectedEquipment);
+    }
+
+    function updateSynopticView() {
+      const eq = selectedEquipment;
+      const probes = ensureEquipmentProbes(eq);
+
+      document.getElementById('syn-serial').textContent = eq.serial;
+
+      const toolbar = document.getElementById('syn-probes-toolbar');
+      toolbar.innerHTML = '<span>Sondas:</span>';
+      probes.forEach((probe, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => toggleProbeByIndex(idx);
+        btn.title = `Pulsa para activar o desactivar ${probe.name}`;
+
+        if (probe.active) {
+          const activeColors = probe.type === 'Interior'
+            ? 'border-emerald-700 bg-emerald-950/80 text-emerald-300 hover:bg-emerald-900/80'
+            : 'border-cyan-700 bg-cyan-950/80 text-cyan-300 hover:bg-cyan-900/80';
+          const iconColor = probe.type === 'Interior' ? 'text-emerald-400' : 'text-cyan-400';
+          btn.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${activeColors} transition cursor-pointer flex items-center gap-1`;
+          btn.innerHTML = `<i class="fa-solid fa-circle-check ${iconColor}"></i> <span>${probe.name}</span>`;
+        } else {
+          btn.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700 transition cursor-pointer flex items-center gap-1 line-through';
+          btn.innerHTML = `<i class="fa-solid fa-circle-xmark text-slate-500"></i> <span>${probe.name}</span>`;
+        }
+        toolbar.appendChild(btn);
+      });
+
+      const levelsList = document.getElementById('syn-levels-list');
+      levelsList.innerHTML = '';
+      probes.forEach(probe => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = `text-center transition-opacity ${probe.active ? '' : 'opacity-65'}`;
+        const ppmVal = typeof probe.ppm === 'number' ? probe.ppm : 0;
+
+        itemDiv.innerHTML = `
+          <div class="text-xs text-slate-200 font-bold mb-1.5 leading-snug">
+            ${probe.type} (${probe.name}) ${probe.maxPpm} ppm
+            <span class="ml-1 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${probe.active ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+              ${probe.active ? 'ON' : 'OFF'}
+            </span>
+          </div>
+          <div class="ppm-pill ${probe.active ? '' : 'disabled-probe'}">
+            ${probe.active ? ppmVal.toFixed(2).replace('.', ',') + ' ppm' : 'Desactivada'}
+          </div>
+        `;
+        levelsList.appendChild(itemDiv);
+      });
+
+      document.getElementById('syn-coverage').textContent = eq.coverage + '%';
+      document.getElementById('syn-last-comm').textContent = eq.lastComm;
+
+      const gprsDot = document.getElementById('syn-gprs-dot');
+      gprsDot.className = `inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-900 ${eq.online ? 'bg-emerald-400' : 'bg-rose-500'}`;
+
+      const blade = document.getElementById('gen-switch-blade');
+      if (eq.genOn) {
+        blade.setAttribute('x2', '27');
+        blade.setAttribute('y2', '14');
+        document.getElementById('btn-gen-on').classList.add('underline');
+        document.getElementById('btn-gen-off').classList.remove('underline');
+      } else {
+        blade.setAttribute('x2', '25');
+        blade.setAttribute('y2', '5');
+        document.getElementById('btn-gen-off').classList.add('underline');
+        document.getElementById('btn-gen-on').classList.remove('underline');
+      }
+
+      document.getElementById('syn-mode-badge').textContent = eq.mode;
+      const dial = document.getElementById('mode-dial-bar');
+      if (eq.mode === 'AUTO') {
+        dial.style.transform = 'rotate(-30deg)';
+        document.getElementById('btn-mode-aut').className = 'text-sm font-extrabold text-cyan-400 underline cursor-pointer';
+        document.getElementById('btn-mode-man').className = 'text-sm font-bold text-slate-400 hover:text-cyan-300 cursor-pointer';
+      } else {
+        dial.style.transform = 'rotate(30deg)';
+        document.getElementById('btn-mode-man').className = 'text-sm font-extrabold text-cyan-400 underline cursor-pointer';
+        document.getElementById('btn-mode-aut').className = 'text-sm font-bold text-slate-400 hover:text-cyan-300 cursor-pointer';
+      }
+
+      const pilotDome = document.getElementById('pilot-dome');
+      const pilotLabel = document.getElementById('syn-pilot-label');
+      if (eq.pilotAlarm) {
+        pilotDome.setAttribute('fill', '#ef4444');
+        pilotLabel.textContent = 'Alarma Activa';
+        pilotLabel.className = 'text-xs font-extrabold text-rose-400';
+      } else {
+        pilotDome.setAttribute('fill', '#16c60c');
+        pilotLabel.textContent = 'Operativo / Seguro';
+        pilotLabel.className = 'text-xs font-extrabold text-emerald-400';
+      }
+    }
+
+    async function setGeneratorState(state) {
+      selectedEquipment.genOn = state;
+      updateSynopticView();
+      renderFaultsPanel();
+      await saveEquipmentToCloud(selectedEquipment);
+      showToast(`Generador ${state ? 'ENCENDIDO (ON)' : 'APAGADO (OFF)'} en ${selectedEquipment.name}`);
+    }
+
+    function toggleGeneratorState() {
+      setGeneratorState(!selectedEquipment.genOn);
+    }
+
+    async function setMode(newMode) {
+      selectedEquipment.mode = newMode;
+      updateSynopticView();
+      await saveEquipmentToCloud(selectedEquipment);
+      showToast(`Modo cambiado a ${newMode}`);
+    }
+
+    function toggleMode() {
+      setMode(selectedEquipment.mode === 'AUTO' ? 'MAN' : 'AUTO');
+    }
+
+    // 7. GRÁFICAS (VISTA 3 + VISTA SINÓPTICA INTEGRADA)
+    function syncChartDates(source = 'full') {
+      const f1 = document.getElementById('chart-date-from');
+      const t1 = document.getElementById('chart-date-to');
+      const f2 = document.getElementById('syn-chart-date-from');
+      const t2 = document.getElementById('syn-chart-date-to');
+      if (!f1 || !t1 || !f2 || !t2) return;
+
+      if (source === 'syn') {
+        f1.value = f2.value;
+        t1.value = t2.value;
+      } else {
+        f2.value = f1.value;
+        t2.value = t1.value;
+      }
+    }
+
+    function shiftChartDay(delta) {
+      const inputFrom = document.getElementById('chart-date-from');
+      const inputTo = document.getElementById('chart-date-to');
+      const d = new Date(inputFrom.value);
+      d.setDate(d.getDate() + delta);
+      const iso = d.toISOString().split('T')[0];
+      inputFrom.value = iso;
+      inputTo.value = iso;
+      syncChartDates('full');
+      renderCharts();
+    }
+
+    const peakValuesPlugin = {
+      id: 'peakValuesPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+          if (dataset.type && dataset.type !== 'line') return;
+          const meta = chart.getDatasetMeta(datasetIndex);
+          if (meta.hidden) return;
+
+          const data = dataset.data || [];
+          const isCoverage = Boolean(dataset.isCoverage);
+          let lastLabeledIdx = -99;
+
+          for (let i = 0; i < data.length; i++) {
+            const curr = data[i];
+            if (curr === null || curr === undefined) continue;
+
+            let prev = null;
+            for (let p = i - 1; p >= 0; p--) {
+              if (data[p] !== null && data[p] !== undefined) { prev = data[p]; break; }
+            }
+            let next = null;
+            for (let n = i + 1; n < data.length; n++) {
+              if (data[n] !== null && data[n] !== undefined) { next = data[n]; break; }
+            }
+
+            const isLocalPeak = (prev !== null && curr > prev && (next === null || curr >= next)) ||
+                                (prev === null && next !== null && curr > next);
+            const isLastValid = (next === null && curr > 0);
+
+            if ((isLocalPeak || isLastValid) && (i - lastLabeledIdx >= 3)) {
+              const element = meta.data[i];
+              if (!element) continue;
+              const pos = element.tooltipPosition();
+              const labelText = isCoverage
+                ? String(Number(curr).toFixed(0))
+                : Number(curr).toFixed(2).replace('.', ',');
+
+              const textWidth = ctx.measureText(labelText).width;
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+              ctx.fillRect(pos.x - textWidth / 2 - 3, pos.y - 20, textWidth + 6, 15);
+
+              ctx.fillStyle = dataset.borderColor || '#f8fafc';
+              ctx.fillText(labelText, pos.x, pos.y - 7);
+              lastLabeledIdx = i;
+            }
+          }
+        });
+
+        ctx.restore();
+      }
+    };
+
+    function getChartInstanceByKey(key) {
+      if (key === 'synMain') return synMainChartInstance;
+      if (key === 'synCov') return synCovChartInstance;
+      if (key === 'main') return mainChartInstance;
+      if (key === 'cov') return covChartInstance;
+      return null;
+    }
+
+    function zoomChartById(key, factor) {
+      const chart = getChartInstanceByKey(key);
+      if (chart && typeof chart.zoom === 'function') {
+        chart.zoom(factor);
+      }
+    }
+
+    function resetChartZoom(key) {
+      const chart = getChartInstanceByKey(key);
+      if (chart && typeof chart.resetZoom === 'function') {
+        chart.resetZoom();
+      }
+    }
+
+    function formatAdaptiveTimeTick(scale, val, index) {
+      const minIdx = Math.max(0, Math.floor(scale.min ?? 0));
+      const maxIdx = Math.min(scale.ticks.length - 1, Math.ceil(scale.max ?? (scale.ticks.length - 1)));
+      const visibleCount = Math.max(1, maxIdx - minIdx);
+
+      let step = 60;
+      if (visibleCount <= 45) step = 1;
+      else if (visibleCount <= 120) step = 5;
+      else if (visibleCount <= 360) step = 15;
+      else if (visibleCount <= 720) step = 30;
+
+      return index % step === 0 ? scale.getLabelForValue(val) : '';
+    }
+
+    const commonZoomPluginConfig = {
+      pan: {
+        enabled: true,
+        mode: 'x'
+      },
+      zoom: {
+        wheel: {
+          enabled: true,
+          speed: 0.12
+        },
+        pinch: {
+          enabled: true
+        },
+        mode: 'x'
+      },
+      limits: {
+        x: { min: 'original', max: 'original', minRange: 10 }
+      }
+    };
+
+    function buildOzoneChartConfig(labels, probeDatasets, ozonoMarchaBar, permisoBar) {
+      return {
+        plugins: [peakValuesPlugin],
+        data: {
+          labels,
+          datasets: [
+            ...probeDatasets.map(ds => ({ ...ds, data: [...ds.data] })),
+            {
+              type: 'bar',
+              label: 'Ozono en Marcha',
+              data: [...ozonoMarchaBar],
+              backgroundColor: '#facc15',
+              barPercentage: 1.0,
+              categoryPercentage: 1.0
+            },
+            {
+              type: 'bar',
+              label: 'Permiso',
+              data: [...permisoBar],
+              backgroundColor: '#38bdf8',
+              barPercentage: 1.0,
+              categoryPercentage: 1.0
+            },
+            {
+              type: 'bar',
+              label: 'Piloto: 0 (0 act)',
+              data: [],
+              backgroundColor: '#ef4444'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            zoom: commonZoomPluginConfig,
+            legend: {
+              position: 'top',
+              labels: { color: '#e2e8f0', boxWidth: 16, padding: 14, font: { size: 12, weight: 'bold' } }
+            },
+            tooltip: {
+              callbacks: {
+                title: function(items) {
+                  return items.length ? `Hora exacta: ${items[0].label}` : '';
+                },
+                label: function(ctx) {
+                  if (ctx.dataset.type === 'bar') return `${ctx.dataset.label}: ACTIVO`;
+                  return `${ctx.dataset.label.split(':')[0]}: ${Number(ctx.parsed.y).toFixed(2).replace('.', ',')} ppm`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: '#94a3b8',
+                maxRotation: 90,
+                minRotation: 90,
+                autoSkip: false,
+                callback: function(val, index) { return formatAdaptiveTimeTick(this, val, index); },
+                font: { size: 11, weight: '600' }
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.14)', borderDash: [2, 2] }
+            },
+            y: {
+              min: -0.25,
+              max: 0.65,
+              ticks: {
+                color: '#94a3b8',
+                callback: function(val) { return val < 0 ? '' : val.toFixed(2).replace('.', ',') + ' ppm'; },
+                font: { size: 11, weight: '600' }
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.22)', borderDash: [2, 2] }
+            }
+          }
+        }
+      };
+    }
+
+    function buildCoverageChartConfig(labels, baseSignal, coverageData, activeLimit) {
+      return {
+        type: 'line',
+        plugins: [peakValuesPlugin],
+        data: {
+          labels,
+          datasets: [
+            {
+              isCoverage: true,
+              label: `Cobertura: ${baseSignal.toFixed(1).replace('.', ',')}`,
+              data: [...coverageData],
+              borderColor: '#22d3ee',
+              backgroundColor: 'rgba(34, 211, 238, 0.14)',
+              borderWidth: 2.8,
+              pointRadius: (ctx) => {
+                const v = coverageData[ctx.dataIndex];
+                const prev = ctx.dataIndex > 0 ? coverageData[ctx.dataIndex - 1] : null;
+                const next = ctx.dataIndex < coverageData.length - 1 ? coverageData[ctx.dataIndex + 1] : null;
+                if (v === null || v === undefined) return 0;
+                const isPeak = (prev !== null && v > prev && (next === null || v >= next));
+                return (isPeak || ctx.dataIndex % 60 === 0) && ctx.dataIndex < activeLimit ? 4.5 : 0;
+              },
+              pointBackgroundColor: '#22d3ee',
+              pointHoverRadius: 6.5,
+              fill: true,
+              tension: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            zoom: commonZoomPluginConfig,
+            legend: { position: 'top', labels: { color: '#e2e8f0', boxWidth: 16, padding: 14, font: { size: 12, weight: 'bold' } } },
+            tooltip: {
+              callbacks: {
+                title: function(items) {
+                  return items.length ? `Hora exacta: ${items[0].label}` : '';
+                },
+                label: function(ctx) {
+                  return `Cobertura: ${ctx.parsed.y} / 31`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: '#94a3b8',
+                maxRotation: 90,
+                minRotation: 90,
+                autoSkip: false,
+                callback: function(val, index) { return formatAdaptiveTimeTick(this, val, index); },
+                font: { size: 11, weight: '600' }
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.14)', borderDash: [2, 2] }
+            },
+            y: {
+              min: 0,
+              max: 36,
+              ticks: { color: '#94a3b8', stepSize: 2, font: { size: 11, weight: '600' } },
+              title: { display: true, text: 'Señal (0-31)', color: '#cbd5e1', font: { size: 12, weight: 'bold' } },
+              grid: { color: 'rgba(148, 163, 184, 0.22)', borderDash: [2, 2] }
+            }
+          }
+        }
+      };
+    }
+
+    function renderCharts() {
+      syncChartDates('full');
+      const dateStr = document.getElementById('chart-date-from').value;
+      const [y, m, d] = dateStr.split('-');
+      const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      const formattedTitle = `${selectedEquipment.name}. Día ${parseInt(d)} de ${meses[parseInt(m) - 1]} del ${y}`;
+
+      ['chart1-title', 'chart2-title', 'syn-chart1-title', 'syn-chart2-title'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = formattedTitle;
+      });
+
+      const labels = [];
+      for (let h = 0; h <= 24; h++) {
+        for (let min = 0; min < 60; min++) {
+          if (h === 24 && min > 0) break;
+          labels.push(`${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`);
+        }
+      }
+
+      const activeLimit = 1095;
+      const probes = ensureEquipmentProbes(selectedEquipment);
+      const palette = ['#22d3ee', '#facc15', '#34d399', '#a78bfa', '#f472b6', '#fb923c'];
+
+      const interiorKeyframes = [0.00, 0.02, 0.05, 0.08, 0.04, 0.01, 0.00, 0.03, 0.09, 0.06, 0.02, 0.00];
+      const exteriorKeyframes = [0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00];
+
+      const probeDatasets = probes.map((probe, pIdx) => {
+        const color = palette[pIdx % palette.length];
+        const baseVal = typeof probe.ppm === 'number' ? probe.ppm : 0;
+        const keyframes = probe.type === 'Interior' ? interiorKeyframes : exteriorKeyframes;
+
+        const seriesData = labels.map((_, idx) => {
+          if (!probe.active || idx >= activeLimit) return null;
+          const blockIdx = Math.floor(idx / 15);
+          const frac = (idx % 15) / 15;
+          const v0 = keyframes[(blockIdx + pIdx * 3) % keyframes.length];
+          const v1 = keyframes[(blockIdx + 1 + pIdx * 3) % keyframes.length];
+          const interpDelta = v0 + (v1 - v0) * frac;
+          return Number((baseVal + interpDelta).toFixed(3));
+        });
+
+        return {
+          type: 'line',
+          label: probe.active
+            ? `${probe.type} (${probe.name}): ${baseVal.toFixed(2).replace('.', ',')} ppm`
+            : `${probe.type} (${probe.name}): Desactivada`,
+          data: seriesData,
+          borderColor: color,
+          backgroundColor: pIdx === 0 ? 'rgba(34, 211, 238, 0.12)' : color,
+          borderWidth: 2.8,
+          pointRadius: (ctx) => {
+            const v = seriesData[ctx.dataIndex];
+            const prev = ctx.dataIndex > 0 ? seriesData[ctx.dataIndex - 1] : null;
+            const next = ctx.dataIndex < seriesData.length - 1 ? seriesData[ctx.dataIndex + 1] : null;
+            if (v === null || v === undefined) return 0;
+            const isPeak = (prev !== null && v > prev && (next === null || v >= next));
+            return isPeak ? 4.5 : 0;
+          },
+          pointBackgroundColor: color,
+          pointHoverRadius: 6.5,
+          tension: 0,
+          fill: pIdx === 0
+        };
+      });
+
+      const ozonoMarchaBar = labels.map((_, idx) => idx < activeLimit ? [-0.14, -0.09] : null);
+      const permisoBar = labels.map((_, idx) => idx < activeLimit ? [-0.21, -0.16] : null);
+
+      const baseSignal = Math.round((selectedEquipment.coverage / 100) * 31);
+      const covSteps = [0, 1, 2, 0, -1, 0, 2, 1, 0, -1, 1, 0];
+      const coverageData = labels.map((_, idx) => {
+        if (idx >= activeLimit) return null;
+        const blockIdx = Math.floor(idx / 15);
+        const step = covSteps[blockIdx % covSteps.length];
+        return Math.max(4, Math.min(31, baseSignal + step));
+      });
+
+      if (mainChartInstance) mainChartInstance.destroy();
+      const canvas1 = document.getElementById('ozoneMainChart');
+      if (canvas1) {
+        mainChartInstance = new Chart(canvas1.getContext('2d'), buildOzoneChartConfig(labels, probeDatasets, ozonoMarchaBar, permisoBar));
+      }
+
+      if (covChartInstance) covChartInstance.destroy();
+      const canvas2 = document.getElementById('coverageChart');
+      if (canvas2) {
+        covChartInstance = new Chart(canvas2.getContext('2d'), buildCoverageChartConfig(labels, baseSignal, coverageData, activeLimit));
+      }
+
+      if (synMainChartInstance) synMainChartInstance.destroy();
+      const synCanvas1 = document.getElementById('synOzoneMainChart');
+      if (synCanvas1) {
+        synMainChartInstance = new Chart(synCanvas1.getContext('2d'), buildOzoneChartConfig(labels, probeDatasets, ozonoMarchaBar, permisoBar));
+      }
+
+      if (synCovChartInstance) synCovChartInstance.destroy();
+      const synCanvas2 = document.getElementById('synCoverageChart');
+      if (synCanvas2) {
+        synCovChartInstance = new Chart(synCanvas2.getContext('2d'), buildCoverageChartConfig(labels, baseSignal, coverageData, activeLimit));
+      }
+    }
+
+    // 8. CONSIGNAS DINÁMICAS Y CICLOS POR INTERVALOS (VISTA 4)
+    const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+    function toggleDay(el) {
+      if (el.classList.contains('active')) {
+        el.classList.remove('active');
+        el.classList.add('inactive');
+      } else {
+        el.classList.remove('inactive');
+        el.classList.add('active');
+      }
+    }
+
+    function readConsignaBlocksFromDOM() {
+      const blockEls = document.querySelectorAll('.consigna-block-item');
+      const result = [];
+      blockEls.forEach((el, idx) => {
+        const titleInput = el.querySelector('.consigna-block-title');
+        const dayChips = el.querySelectorAll('.day-chip');
+        const days = Array.from(dayChips).map(chip => chip.classList.contains('active'));
+        result.push({
+          title: titleInput ? titleInput.value.trim() || `Parámetros Operativos - Control O3 Interior ${idx + 1}` : `Parámetros Operativos - Control O3 Interior ${idx + 1}`,
+          days,
+          hIni1: el.querySelector('.c-h-ini1').value || "00:00",
+          hFin1: el.querySelector('.c-h-fin1').value || "23:59",
+          hIni2: el.querySelector('.c-h-ini2').value || "00:00",
+          hFin2: el.querySelector('.c-h-fin2').value || "23:59",
+          marcha: el.querySelector('.c-marcha').value || "0.300",
+          paro: el.querySelector('.c-paro').value || "0.400"
+        });
+      });
+      return result;
+    }
+
+    function renderConsignaBlocks() {
+      const container = document.getElementById('dynamic-consignas-list');
+      if (!container) return;
+
+      if (!Array.isArray(selectedEquipment.consignaBlocks) || selectedEquipment.consignaBlocks.length === 0) {
+        selectedEquipment.consignaBlocks = getDefaultConsignaBlocks();
+      }
+
+      container.innerHTML = '';
+
+      selectedEquipment.consignaBlocks.forEach((block, index) => {
+        const isExtra = index >= 2;
+        const blockWrapper = document.createElement('div');
+        blockWrapper.className = 'consigna-block-item relative';
+
+        const daysHtml = DAY_LETTERS.map((letter, dIdx) => {
+          const isActive = block.days && block.days[dIdx];
+          return `<span class="day-chip ${isActive ? 'active' : 'inactive'}" onclick="toggleDay(this)">${letter}</span>`;
+        }).join('');
+
+        blockWrapper.innerHTML = `
+          ${index > 0 ? '<hr class="border-[#25334f] mb-6" />' : ''}
+          <div class="flex items-center justify-center gap-2 mb-3">
+            <input
+              type="text"
+              value="${block.title.replace(/"/g, '&quot;')}"
+              class="consigna-block-title text-center text-xs font-extrabold text-white bg-transparent border-b border-transparent hover:border-slate-600 focus:border-[#06b6d4] focus:outline-none px-2 py-0.5 w-full max-w-md"
+              title="Pulsa para editar el nombre de este parámetro"
+            />
+            ${isExtra ? `
+              <button
+                type="button"
+                onclick="removeConsignaBlock(${index})"
+                class="text-rose-400 hover:text-rose-300 text-xs px-2 py-1 rounded hover:bg-rose-950 transition cursor-pointer"
+                title="Eliminar este parámetro"
+              >
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="max-w-xs mx-auto mb-3 text-center">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Semana</label>
+            <div class="consigna-pill-input flex justify-center gap-1.5 py-1.5">
+              ${daysHtml}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+            <div class="space-y-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Hora Inicio 1</label>
+                <input type="time" value="${block.hIni1 || '00:00'}" class="consigna-pill-input c-h-ini1" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Hora Fin 1</label>
+                <input type="time" value="${block.hFin1 || '23:59'}" class="consigna-pill-input c-h-fin1" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Hora Inicio 2</label>
+                <input type="time" value="${block.hIni2 || '00:00'}" class="consigna-pill-input c-h-ini2" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Hora Fin 2</label>
+                <input type="time" value="${block.hFin2 || '23:59'}" class="consigna-pill-input c-h-fin2" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Marcha (PPM)</label>
+                <input type="number" step="0.001" value="${block.marcha || '0.300'}" class="consigna-pill-input c-marcha" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Paro (PPM)</label>
+                <input type="number" step="0.001" value="${block.paro || '0.400'}" class="consigna-pill-input c-paro" />
+              </div>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(blockWrapper);
+      });
+    }
+
+    function addConsignaBlock() {
+      const currentBlocks = readConsignaBlocksFromDOM();
+      const nextNum = currentBlocks.length + 1;
+      currentBlocks.push({
+        title: `Parámetros Operativos - Control O3 Interior ${nextNum}`,
+        days: [true, true, true, true, true, true, true],
+        hIni1: "00:00",
+        hFin1: "23:59",
+        hIni2: "00:00",
+        hFin2: "23:59",
+        marcha: "0.300",
+        paro: "0.400"
+      });
+      selectedEquipment.consignaBlocks = currentBlocks;
+      renderConsignaBlocks();
+      showToast(`Parámetro operativo #${nextNum} añadido`);
+    }
+
+    function removeConsignaBlock(index) {
+      if (index < 2) return;
+      const currentBlocks = readConsignaBlocksFromDOM();
+      currentBlocks.splice(index, 1);
+      selectedEquipment.consignaBlocks = currentBlocks;
+      renderConsignaBlocks();
+      showToast("Parámetro operativo eliminado");
+    }
+
+    function loadConsignasForm() {
+      renderConsignaBlocks();
+      document.getElementById('cycle-on-min').value = selectedEquipment.cycleOn;
+      document.getElementById('cycle-off-min').value = selectedEquipment.cycleOff;
+      document.getElementById('cycle-enabled').checked = selectedEquipment.cycleActive;
+      if (selectedEquipment.pilotConfig) {
+        document.getElementById('p-apagado').value = selectedEquipment.pilotConfig.apagado ?? "0.100";
+        document.getElementById('p-encendido').value = selectedEquipment.pilotConfig.encendido ?? "0.200";
+        document.getElementById('p-finparada').value = selectedEquipment.pilotConfig.finparada ?? "0.100";
+        document.getElementById('p-paroo3').value = selectedEquipment.pilotConfig.paroo3 ?? "0.200";
+      } else {
+        document.getElementById('p-apagado').value = "0.100";
+        document.getElementById('p-encendido').value = "0.200";
+        document.getElementById('p-finparada').value = "0.100";
+        document.getElementById('p-paroo3').value = "0.200";
+      }
+      updateCycleSummary();
+    }
+
+    function updateCycleSummary() {
+      const active = document.getElementById('cycle-enabled').checked;
+      const onMin = parseInt(document.getElementById('cycle-on-min').value) || 0;
+      const offMin = parseInt(document.getElementById('cycle-off-min').value) || 0;
+      const total = onMin + offMin;
+      const summaryEl = document.getElementById('cycle-summary-text');
+
+      if (!active) {
+        summaryEl.textContent = "Ciclo por intervalos desactivado (Continuo por PPM)";
+        summaryEl.className = "text-xs font-bold text-slate-400 mt-0.5";
+      } else {
+        summaryEl.textContent = `Cada ${total} min: ${onMin} min ON / ${offMin} min OFF`;
+        summaryEl.className = "text-xs font-extrabold text-cyan-300 mt-0.5";
+      }
+    }
+
+    async function saveConsignas() {
+      const onMin = parseInt(document.getElementById('cycle-on-min').value) || 15;
+      const offMin = parseInt(document.getElementById('cycle-off-min').value) || 5;
+      const active = document.getElementById('cycle-enabled').checked;
+
+      selectedEquipment.consignaBlocks = readConsignaBlocksFromDOM();
+      selectedEquipment.cycleOn = onMin;
+      selectedEquipment.cycleOff = offMin;
+      selectedEquipment.cycleActive = active;
+      selectedEquipment.pilotConfig = {
+        apagado: document.getElementById('p-apagado').value || "0.100",
+        encendido: document.getElementById('p-encendido').value || "0.200",
+        finparada: document.getElementById('p-finparada').value || "0.100",
+        paroo3: document.getElementById('p-paroo3').value || "0.200"
+      };
+
+      await saveEquipmentToCloud(selectedEquipment);
+      showToast(`Consignas guardadas en la nube para ${selectedEquipment.name} (${selectedEquipment.consignaBlocks.length} parámetros · Ciclo: ${onMin} min ON / ${offMin} min OFF)`);
+    }
+
+    // 9. TABLA DE REGISTROS (VISTA 5 - REALES EN FIRESTORE + FALLBACK)
+    function setLogPage(page) {
+      document.getElementById('log-page-input').value = page;
+      renderLogsTable();
+    }
+
+    async function fetchCloudLogsForEquipment(eq, numLines = 100) {
+      if (!db || !eq || eq.id === undefined || eq.id === null) return [];
+      try {
+        const snap = await db
+          .collection("equipments")
+          .doc(String(eq.id))
+          .collection("logs")
+          .orderBy("timestampMs", "desc")
+          .limit(Math.min(Math.max(numLines, 20), 300))
+          .get();
+
+        if (snap.empty) return [];
+        return snap.docs.map(d => d.data());
+      } catch (err) {
+        console.warn("No se pudieron leer logs de subcolección Firestore:", err);
+        return [];
+      }
+    }
+
+    function buildSimulatedLogRows(eq, numLines, typeFilter, dateStr) {
+      const probes = ensureEquipmentProbes(eq);
+      const extProbe = probes.find(p => p.type === 'Exterior');
+      const intProbe = probes.find(p => p.type === 'Interior') || probes[0];
+
+      const rows = [];
+      let baseId = 7080;
+      let hour = 17;
+      let minute = 22;
+
+      for (let i = 0; i < numLines; i++) {
+        const isTempReport = (i % 14 === 4);
+        const tipo = isTempReport ? '28' : '231';
+        if (typeFilter !== 'Todos' && typeFilter !== tipo) continue;
+
+        const desc = isTempReport ? 'Informe temporal 0' : 'Reg. Periódico';
+        const sec = isTempReport ? (i % 2 === 0 ? '42' : '21') : (i === 1 ? '01' : '00');
+        const timeStr = `${dateStr} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${sec}`;
+
+        const cob = 12 + (i % 3);
+        const extVal = (extProbe && extProbe.active) ? `${(extProbe.ppm || 0).toFixed(3).replace('.', ',')} ppm` : '<span class="text-slate-500">Desact.</span>';
+        const intVal = (intProbe && intProbe.active) ? `${(intProbe.ppm || 0).toFixed(3).replace('.', ',')} ppm` : '<span class="text-slate-500">Desact.</span>';
+
+        const cyclePeriod = eq.cycleOn + eq.cycleOff;
+        const posInCycle = i % (cyclePeriod || 20);
+        const genActive = eq.cycleActive ? (posInCycle < eq.cycleOn) : eq.genOn;
+
+        rows.push({
+          id: baseId + i,
+          tipo,
+          desc,
+          timeStr,
+          cob,
+          extVal,
+          intVal,
+          mode: eq.mode || 'AUTO',
+          genActive,
+          permit: eq.permit !== false,
+          pilotAlarm: Boolean(eq.pilotAlarm)
+        });
+
+        minute++;
+        if (minute >= 60) {
+          minute = 0;
+          hour = (hour + 1) % 24;
+        }
+      }
+      return rows;
+    }
+
+    async function renderLogsTable() {
+      const tbody = document.getElementById('logs-tbody');
+      const banner = document.getElementById('logs-source-banner');
+      if (!tbody || !selectedEquipment) return;
+
+      const numLines = parseInt(document.getElementById('log-lines-count').value) || 35;
+      const typeFilter = document.getElementById('log-type-filter').value;
+      const dateStr = document.getElementById('log-date-from').value.split('-').reverse().join('/');
+
+      const cloudLogs = await fetchCloudLogsForEquipment(selectedEquipment, numLines);
+      let rowsToRender = [];
+
+      if (cloudLogs.length > 0) {
+        rowsToRender = cloudLogs
+          .filter(l => typeFilter === 'Todos' || String(l.tipo || '231') === typeFilter)
+          .slice(0, numLines)
+          .map((l, idx) => ({
+            id: l.id || (8000 + idx),
+            tipo: String(l.tipo || '231'),
+            desc: l.descripcion || 'Reg. Periódico',
+            timeStr: l.fecha || dateStr,
+            cob: l.cob ?? Math.round(((l.coverage ?? selectedEquipment.coverage ?? 0) / 100) * 31),
+            extVal: l.extActive === false ? '<span class="text-slate-500">Desact.</span>' : `${Number(l.extPpm ?? 0).toFixed(3).replace('.', ',')} ppm`,
+            intVal: l.intActive === false ? '<span class="text-slate-500">Desact.</span>' : `${Number(l.intPpm ?? 0).toFixed(3).replace('.', ',')} ppm`,
+            mode: l.mode || selectedEquipment.mode || 'AUTO',
+            genActive: Boolean(l.genOn),
+            permit: l.permit !== false,
+            pilotAlarm: Boolean(l.pilotAlarm)
+          }));
+
+        if (banner) {
+          banner.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700"><i class="fa-solid fa-database"></i> Mostrando <strong>${rowsToRender.length}</strong> registros reales enviados por el controlador #${selectedEquipment.serial} a Firestore</span>`;
+        }
+      } else {
+        rowsToRender = buildSimulatedLogRows(selectedEquipment, numLines, typeFilter, dateStr);
+        if (banner) {
+          banner.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-800"><i class="fa-solid fa-circle-info"></i> Sin registros en nube aún para este equipo/fecha · Mostrando vista de referencia (al subir el firmware enviará registros reales cada intervalo)</span>`;
+        }
+      }
+
+      tbody.innerHTML = '';
+      rowsToRender.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.tipo}</td>
+          <td class="text-left px-2">${r.desc}</td>
+          <td>${r.timeStr}</td>
+          <td>${r.cob}</td>
+          <td><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900"></span></td>
+          <td>${r.extVal}</td>
+          <td>${r.intVal}</td>
+          <td>
+            <span class="inline-block px-2 py-0.2 rounded text-[9px] font-extrabold text-[#061220] ${r.mode === 'AUTO' ? 'bg-amber-400' : 'bg-cyan-400'}">
+              ${r.mode}
+            </span>
+          </td>
+          <td><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900"></span></td>
+          <td><span class="inline-block w-2.5 h-2.5 rounded-full ${r.genActive ? 'bg-emerald-400' : 'bg-slate-600'} border border-slate-900" title="${r.genActive ? 'Generador ON' : 'Generador OFF'}"></span></td>
+          <td><span class="inline-block w-2.5 h-2.5 rounded-full ${r.permit ? 'bg-emerald-400' : 'bg-slate-600'} border border-slate-900"></span></td>
+          <td><span class="inline-block w-2.5 h-2.5 rounded-full ${r.pilotAlarm ? 'bg-rose-500' : 'bg-slate-600'} border border-slate-900"></span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // 9B. DESCARGA DE REGISTROS CON MÚLTIPLES OPCIONES DE FILTRO
+    // =========================================================================
+    function toggleDownloadLogsMenu(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('download-logs-menu');
+      if (!menu) return;
+      menu.classList.toggle('open');
+    }
+
+    document.addEventListener('click', () => {
+      const menu = document.getElementById('download-logs-menu');
+      if (menu && menu.classList.contains('open')) {
+        menu.classList.remove('open');
+      }
+    });
+
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateES(isoStr) {
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function buildEquipmentLogRowsForDate(eq, isoDateStr) {
+      const dateES = formatDateES(isoDateStr);
+      const probes = ensureEquipmentProbes(eq);
+      const extProbe = probes.find(p => p.type === 'Exterior');
+      const intProbe = probes.find(p => p.type === 'Interior') || probes[0];
+
+      const rows = [];
+      const totalEntries = 48;
+      let baseId = 7080 + ((eq.id || 1) * 100);
+      let hour = 0;
+      let minute = 0;
+
+      for (let i = 0; i < totalEntries; i++) {
+        const isTempReport = (i % 14 === 4);
+        const tipo = isTempReport ? '28' : '231';
+        const desc = isTempReport ? 'Informe temporal 0' : 'Reg. Periódico';
+        const sec = isTempReport ? (i % 2 === 0 ? '42' : '21') : '00';
+        const fechaHora = `${dateES} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${sec}`;
+
+        const cob = 12 + (i % 3);
+        const alim = eq.online ? 'ON' : 'OFF';
+        const extVal = (extProbe && extProbe.active) ? `${(extProbe.ppm || 0).toFixed(3).replace('.', ',')} ppm` : 'Desact.';
+        const intVal = (intProbe && intProbe.active) ? `${(intProbe.ppm || 0).toFixed(3).replace('.', ',')} ppm` : 'Desact.';
+
+        const cyclePeriod = (eq.cycleOn || 15) + (eq.cycleOff || 5);
+        const posInCycle = i % (cyclePeriod || 20);
+        const genActive = eq.cycleActive ? (posInCycle < (eq.cycleOn || 15)) : Boolean(eq.genOn);
+
+        rows.push({
+          isoDate: isoDateStr,
+          equipo: eq.name,
+          serie: eq.serial,
+          id: baseId + i,
+          tipo,
+          descripcion: desc,
+          fecha: fechaHora,
+          cobertura: `${cob}/31 (${eq.coverage || 0}%)`,
+          alimentacion: alim,
+          o3Exterior: extVal,
+          o3Interior: intVal,
+          modo: eq.mode || 'AUTO',
+          orden: 'OK',
+          generador: genActive ? 'ON' : 'OFF',
+          permiso: eq.permit !== false ? 'ON' : 'OFF',
+          piloto: eq.pilotAlarm ? 'ALARMA' : 'OK'
+        });
+
+        minute += 30;
+        if (minute >= 60) {
+          minute = 0;
+          hour = (hour + 1) % 24;
+        }
+      }
+
+      return rows;
+    }
+
+    function collectDatesForOption(optionKey) {
+      const todayDate = new Date();
+      todayDate.setHours(0, 0, 0, 0);
+
+      const tomorrowDate = new Date(todayDate);
+      tomorrowDate.setDate(todayDate.getDate() + 1);
+
+      const yesterdayDate = new Date(todayDate);
+      yesterdayDate.setDate(todayDate.getDate() - 1);
+
+      const fromInput = document.getElementById('log-date-from')?.value || formatDateISO(todayDate);
+      const toInput = document.getElementById('log-date-to')?.value || fromInput;
+
+      if (optionKey === 'today' || optionKey === 'all_controllers_today') {
+        return { dates: [formatDateISO(todayDate)], label: `hoy_${formatDateISO(todayDate)}` };
+      }
+      if (optionKey === 'tomorrow') {
+        return { dates: [formatDateISO(tomorrowDate)], label: `manana_${formatDateISO(tomorrowDate)}` };
+      }
+      if (optionKey === 'yesterday') {
+        return { dates: [formatDateISO(yesterdayDate)], label: `ayer_${formatDateISO(yesterdayDate)}` };
+      }
+      if (optionKey === 'last_7_days') {
+        const list = [];
+        for (let d = 6; d >= 0; d--) {
+          const dt = new Date(todayDate);
+          dt.setDate(todayDate.getDate() - d);
+          list.push(formatDateISO(dt));
+        }
+        return { dates: list, label: `ultimos_7_dias` };
+      }
+      if (optionKey === 'this_month') {
+        const list = [];
+        const year = todayDate.getFullYear();
+        const month = todayDate.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+          list.push(formatDateISO(new Date(year, month, day)));
+        }
+        return { dates: list, label: `mes_${year}_${String(month + 1).padStart(2, '0')}` };
+      }
+      if (optionKey === 'selected_range') {
+        const start = new Date(fromInput + 'T00:00:00');
+        const end = new Date(toInput + 'T00:00:00');
+        if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+          return { dates: [formatDateISO(todayDate)], label: 'rango_seleccionado' };
+        }
+        const minD = start <= end ? start : end;
+        const maxD = start <= end ? end : start;
+        const list = [];
+        const cursor = new Date(minD);
+        while (cursor <= maxD && list.length < 366) {
+          list.push(formatDateISO(cursor));
+          cursor.setDate(cursor.getDate() + 1);
+        }
+        return { dates: list, label: `rango_${formatDateISO(minD)}_a_${formatDateISO(maxD)}` };
+      }
+      const list = [];
+      for (let d = 29; d >= 0; d--) {
+        const dt = new Date(todayDate);
+        dt.setDate(todayDate.getDate() - d);
+        list.push(formatDateISO(dt));
+      }
+      return { dates: list, label: `todos_los_registros` };
+    }
+
+    function downloadFilteredLogs(optionKey) {
+      const menu = document.getElementById('download-logs-menu');
+      if (menu) menu.classList.remove('open');
+
+      const eq = selectedEquipment || equipments[0];
+      if (!eq) {
+        showToast('No hay ningún equipo seleccionado para exportar registros');
+        return;
+      }
+
+      const { dates, label } = collectDatesForOption(optionKey);
+      const targetEquipments = optionKey === 'all_controllers_today' ? equipments : [eq];
+
+      let allRows = [];
+      targetEquipments.forEach(itemEq => {
+        dates.forEach(isoDate => {
+          allRows = allRows.concat(buildEquipmentLogRowsForDate(itemEq, isoDate));
+        });
+      });
+
+      if (optionKey === 'periodic_231') {
+        allRows = allRows.filter(r => r.tipo === '231');
+      } else if (optionKey === 'temp_28') {
+        allRows = allRows.filter(r => r.tipo === '28');
+      } else if (optionKey === 'generator_on') {
+        allRows = allRows.filter(r => r.generador === 'ON');
+      }
+
+      if (allRows.length === 0) {
+        showToast('No hay registros que coincidan con el filtro seleccionado');
+        return;
+      }
+
+      const headers = [
+        'Equipo', 'N. Serie', 'Id', 'Tipo', 'Descripcion', 'Fecha',
+        'Cobertura', 'Alimentacion', 'O3 Exterior', 'O3 Interior',
+        'Modo', 'Orden', 'Generador', 'Permiso', 'Piloto'
+      ];
+
+      const escapeCsv = (val) => {
+        const str = String(val ?? '');
+        return `"${str.replace(/"/g, '""')}"`;
+      };
+
+      const csvLines = [
+        headers.map(escapeCsv).join(';'),
+        ...allRows.map(r => [
+          r.equipo, r.serie, r.id, r.tipo, r.descripcion, r.fecha,
+          r.cobertura, r.alimentacion, r.o3Exterior, r.o3Interior,
+          r.modo, r.orden, r.generador, r.permiso, r.piloto
+        ].map(escapeCsv).join(';'))
+      ];
+
+      const safeEqName = (optionKey === 'all_controllers_today' ? 'Todos_Controladores' : eq.name)
+        .replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const fileName = `Registros_${safeEqName}_${label}_${optionKey}.csv`;
+
+      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+
+      showToast(`Descargados ${allRows.length} registros (${fileName})`);
+    }
+
+    // =========================================================================
+    // 10. GENERADOR DE CÓDIGO FIRMWARE PARA ARDUINO IDE (COPIAR / DESCARGAR)
+    // =========================================================================
+    let currentFwEquipment = null;
+
+    function getRecommendedPinoutSummary(boardType, probeLocation) {
+      const isLilygo = boardType === 'lilygo';
+      const isAmbas = probeLocation === 'ambas';
+      const isExterior = probeLocation === 'exterior';
+
+      if (isLilygo) {
+        return isAmbas
+          ? `<div class="font-extrabold text-cyan-300 mb-1"><i class="fa-solid fa-diagram-project mr-1"></i>Esquema de pines recomendado · LILYGO T-Call A7670E (2 Sondas ZE14-O3):</div>
+             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px]">
+               <div>• <strong>Relé Generador O3:</strong> GPIO 14 | <strong>Piloto:</strong> GPIO 13</div>
+               <div>• <strong>Módem A7670E (interno):</strong> RX 26 / TX 27 / PWR 4 / ON 12</div>
+               <div>• <strong>ZE14-O3 Exterior (UART2):</strong> RX GPIO 32 ← TX sonda | TX GPIO 33 → RX sonda</div>
+               <div>• <strong>ZE14-O3 Interior (UART1):</strong> RX GPIO 25 ← TX sonda | TX GPIO 22 → RX sonda</div>
+             </div>`
+          : `<div class="font-extrabold text-cyan-300 mb-1"><i class="fa-solid fa-diagram-project mr-1"></i>Esquema de pines recomendado · LILYGO T-Call A7670E (1 Sonda ZE14-O3 ${isExterior ? 'Exterior' : 'Interior'}):</div>
+             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px]">
+               <div>• <strong>Relé Generador O3:</strong> GPIO 14 | <strong>Piloto:</strong> GPIO 13</div>
+               <div>• <strong>ZE14-O3 ${isExterior ? 'Exterior' : 'Interior'} (UART2):</strong> RX GPIO 32 ← TX sonda | TX GPIO 33 → RX sonda</div>
+             </div>`;
+      } else {
+        return isAmbas
+          ? `<div class="font-extrabold text-cyan-300 mb-1"><i class="fa-solid fa-diagram-project mr-1"></i>Esquema de pines recomendado · ESP32 DevKit Wi-Fi (2 Sondas ZE14-O3):</div>
+             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px]">
+               <div>• <strong>Relé Generador O3:</strong> GPIO 25 | <strong>Piloto:</strong> GPIO 2</div>
+               <div>• <strong>USB Monitor Serie:</strong> UART0 libre (115200 baudios)</div>
+               <div>• <strong>ZE14-O3 Exterior (UART2):</strong> RX GPIO 16 ← TX sonda | TX GPIO 17 → RX sonda</div>
+               <div>• <strong>ZE14-O3 Interior (UART1):</strong> RX GPIO 18 ← TX sonda | TX GPIO 19 → RX sonda</div>
+             </div>`
+          : `<div class="font-extrabold text-cyan-300 mb-1"><i class="fa-solid fa-diagram-project mr-1"></i>Esquema de pines recomendado · ESP32 DevKit Wi-Fi (1 Sonda ZE14-O3 ${isExterior ? 'Exterior' : 'Interior'}):</div>
+             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px]">
+               <div>• <strong>Relé Generador O3:</strong> GPIO 25 | <strong>Piloto:</strong> GPIO 2</div>
+               <div>• <strong>ZE14-O3 ${isExterior ? 'Exterior' : 'Interior'} (UART2):</strong> RX GPIO 16 ← TX sonda | TX GPIO 17 → RX sonda</div>
+             </div>`;
+      }
+    }
+
+    function buildControllerSketch(eqOrSerial, boardType, probeLocation, wifiSsid, wifiPass) {
+      const eqObj = typeof eqOrSerial === 'object' && eqOrSerial !== null
+        ? eqOrSerial
+        : (equipments.find(e => String(e.serial) === String(eqOrSerial)) || { serial: String(eqOrSerial), name: 'Controlador', probes: [] });
+
+      const serial = String(eqObj.serial || '20001');
+      const eqName = String(eqObj.name || 'Controlador O3').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const probesList = ensureEquipmentProbes(eqObj);
+
+      const isLilygo = boardType === 'lilygo';
+      const isAmbas = probeLocation === 'ambas';
+      const isExterior = probeLocation === 'exterior';
+
+      const configuredExtName = (probesList.find(p => p.type === 'Exterior')?.name || 'SONDA-EXT-02').replace(/"/g, '\\"');
+      const configuredIntName = (probesList.find(p => p.type === 'Interior')?.name || 'SONDA-INT-01').replace(/"/g, '\\"');
+
+      const probeSummaryText = isAmbas
+        ? `2 Sondas ZE14-O3: ${configuredExtName} (Ext 0-3 ppm) + ${configuredIntName} (Int 0-18 ppm)`
+        : (isExterior
+          ? `1 Sonda ZE14-O3: ${configuredExtName} - Exterior (0-3.00 ppm)`
+          : `1 Sonda ZE14-O3: ${configuredIntName} - Interior (0-18.00 ppm)`);
+
+      const defaultMarchaStr = isExterior ? '0.050' : (isAmbas ? '0.300' : '10.000');
+      const defaultParoStr   = isExterior ? '0.150' : (isAmbas ? '0.400' : '15.000');
+      const defaultAlarmStr  = (isExterior || isAmbas) ? '0.200' : '18.000';
+      const maxConsignaLimit = isExterior ? 'MAX_EXT_PPM' : 'MAX_INT_PPM';
+
+      const safeSsid = (wifiSsid || 'TU_RED_WIFI').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const safePass = (wifiPass || 'TU_CONTRASEÑA_WIFI').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
+      const boardPinsBlock = isLilygo
+        ? `#define TINY_GSM_MODEM_A7670
+#define TINY_GSM_RX_BUFFER 1024
+
+#include <TinyGsmClient.h>
+#include <Firebase_ESP_Client.h>
+#include <ArduinoJson.h>
+#include <time.h>
+
+const char* DEVICE_SERIAL = "${serial}";
+const char* DEVICE_NAME   = "${eqName}";
+const char* PROBE_EXT_ID  = "${configuredExtName}";
+const char* PROBE_INT_ID  = "${configuredIntName}";
+const char apn[]          = "TM";
+const char gprsUser[]     = "";
+const char gprsPass[]     = "";
+
+#define API_KEY "AIzaSyARZJX09-b4esUvdSEYR1wCwUFt8Z5X2mI"
+#define FIREBASE_PROJECT_ID "ozono-trade-technology-20780"
+
+// Pines LILYGO T-Call A7670E (Módem SIM 4G integrado)
+#define MODEM_TX          27
+#define MODEM_RX          26
+#define MODEM_PWRKEY      4
+#define MODEM_POWER_ON    12
+#define PIN_RELAY_GEN     14
+#define PIN_PILOT_LED     13
+
+// UART2 -> Sonda ZE14-O3 #1 (${isAmbas ? 'Exterior 0-3 ppm' : probeSummaryText})
+#define ZE14_1_RX_PIN     32
+#define ZE14_1_TX_PIN     33${isAmbas ? `
+// UART1 -> Sonda ZE14-O3 #2 (Interior 0-18 ppm) - Pines libres seguros sin strapping
+#define ZE14_2_RX_PIN     25
+#define ZE14_2_TX_PIN     22` : ''}`
+        : `#include <WiFi.h>
+#include <time.h>
+#include <Firebase_ESP_Client.h>
+#include <ArduinoJson.h>
+
+const char* DEVICE_SERIAL = "${serial}";
+const char* DEVICE_NAME   = "${eqName}";
+const char* PROBE_EXT_ID  = "${configuredExtName}";
+const char* PROBE_INT_ID  = "${configuredIntName}";
+const char* WIFI_SSID     = "${safeSsid}";
+const char* WIFI_PASSWORD = "${safePass}";
+const char* NTP_SERVER    = "pool.ntp.org";
+const long  GMT_OFFSET_S  = 3600;       // CET (+1h España)
+const int   DST_OFFSET_S  = 0;          // Cambiar a 3600 en horario de verano
+
+#define API_KEY "AIzaSyARZJX09-b4esUvdSEYR1wCwUFt8Z5X2mI"
+#define FIREBASE_PROJECT_ID "ozono-trade-technology-20780"
+
+// Pines ESP32 Estándar (Conexión Wi-Fi)
+#define PIN_RELAY_GEN     25
+#define PIN_PILOT_LED     2
+
+// UART2 -> Sonda ZE14-O3 #1 (${isAmbas ? 'Exterior 0-3 ppm' : probeSummaryText})
+#define ZE14_1_RX_PIN     16
+#define ZE14_1_TX_PIN     17${isAmbas ? `
+// UART1 -> Sonda ZE14-O3 #2 (Interior 0-18 ppm)
+#define ZE14_2_RX_PIN     18
+#define ZE14_2_TX_PIN     19` : ''}`;
+
+      const extraSerialDecl = isAmbas
+        ? `HardwareSerial SerialSonda2(1); // UART1 independiente (deja UART0 USB libre)\n`
+        : '';
+
+      const networkObjects = isLilygo
+        ? `#define SerialAT Serial1
+TinyGsm modem(SerialAT);
+TinyGsmClient gsmClient(modem);`
+        : ``;
+
+      const connectFunction = isLilygo
+        ? `void connectNetwork() {
+  pinMode(MODEM_POWER_ON, OUTPUT);
+  digitalWrite(MODEM_POWER_ON, HIGH);
+  pinMode(MODEM_PWRKEY, OUTPUT);
+  digitalWrite(MODEM_PWRKEY, LOW);  delay(100);
+  digitalWrite(MODEM_PWRKEY, HIGH); delay(1000);
+  digitalWrite(MODEM_PWRKEY, LOW);
+
+  SerialAT.begin(115200, SERIAL_8N1, MODEM_RX, MODEM_TX);
+  delay(3000);
+  if (!modem.restart()) modem.init();
+  if (!modem.waitForNetwork(60000L)) {
+    Serial.println("[4G] Sin red móvil");
+    return;
+  }
+  if (modem.gprsConnect(apn, gprsUser, gprsPass)) {
+    Serial.println("[4G] Conectado a datos móviles APN TM");
+  }
+}
+
+bool getCurrentDateTime(int& dayIdxLD, int& minutesOfDay, String& formattedDateTime, uint64_t& epochMsOut) {
+  int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
+  float timezone = 0;
+  if (!modem.getNetworkTime(&year, &month, &day, &hour, &minute, &second, &timezone) || year < 2024) {
+    formattedDateTime = "29/11/2026 18:00:00";
+    dayIdxLD = 6;
+    minutesOfDay = (millis() / 60000UL) % 1440;
+    epochMsOut = (uint64_t)millis() + 1764439620000ULL;
+    return false;
+  }
+  int y = year, m = month;
+  if (m < 3) { m += 12; y -= 1; }
+  int k = y % 100, j = y / 100;
+  int h = (day + (13 * (m + 1)) / 5 + k + k / 4 + j / 4 + 5 * j) % 7;
+  dayIdxLD = (h + 5) % 7; // 0=Lunes ... 6=Domingo
+  minutesOfDay = hour * 60 + minute;
+
+  struct tm t = {0};
+  t.tm_year = year - 1900;
+  t.tm_mon  = month - 1;
+  t.tm_mday = day;
+  t.tm_hour = hour;
+  t.tm_min  = minute;
+  t.tm_sec  = second;
+  time_t epochSec = mktime(&t);
+  epochMsOut = (epochSec > 0) ? ((uint64_t)epochSec * 1000ULL) : ((uint64_t)millis() + 1764439620000ULL);
+
+  char buf[24];
+  snprintf(buf, sizeof(buf), "%02d/%02d/%04d %02d:%02d:%02d", day, month, year, hour, minute, second);
+  formattedDateTime = String(buf);
+  return true;
+}`
+        : `void connectNetwork() {
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.print("[WiFi] Conectando");
+  unsigned long startAttempt = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 20000UL) {
+    delay(500);
+    Serial.print(".");
+  }
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println(" OK!");
+    configTime(GMT_OFFSET_S, DST_OFFSET_S, NTP_SERVER);
+  } else {
+    Serial.println(" Error de conexión");
+  }
+}
+
+bool getCurrentDateTime(int& dayIdxLD, int& minutesOfDay, String& formattedDateTime, uint64_t& epochMsOut) {
+  struct tm timeinfo;
+  if (!getLocalTime(&timeinfo, 1500)) {
+    formattedDateTime = "29/11/2026 18:00:00";
+    dayIdxLD = 6;
+    minutesOfDay = (millis() / 60000UL) % 1440;
+    epochMsOut = (uint64_t)millis() + 1764439620000ULL;
+    return false;
+  }
+  dayIdxLD = (timeinfo.tm_wday + 6) % 7; // 0=Lunes ... 6=Domingo
+  minutesOfDay = timeinfo.tm_hour * 60 + timeinfo.tm_min;
+
+  time_t nowSec;
+  time(&nowSec);
+  epochMsOut = (nowSec > 1700000000) ? ((uint64_t)nowSec * 1000ULL) : ((uint64_t)millis() + 1764439620000ULL);
+
+  char buf[24];
+  strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M:%S", &timeinfo);
+  formattedDateTime = String(buf);
+  return true;
+}`;
+
+      const readSensorsBlock = isAmbas
+        ? `void readAllSensors() {
+  currentExtPpm = parseZE14Stream(Serial2, MAX_EXT_PPM, currentExtPpm);
+  currentIntPpm = parseZE14Stream(SerialSonda2, MAX_INT_PPM, currentIntPpm);
+}`
+        : (isExterior
+          ? `void readAllSensors() {
+  currentExtPpm = parseZE14Stream(Serial2, MAX_EXT_PPM, currentExtPpm);
+}`
+          : `void readAllSensors() {
+  currentIntPpm = parseZE14Stream(Serial2, MAX_INT_PPM, currentIntPpm);
+}`);
+
+      const evaluateLogicBlock = isAmbas
+        ? `  // Seguridad ambiental exterior (alarma y paro inmediato)
+  if (currentExtPpm >= alarmParoO3 && alarmParoO3 > 0.0f) {
+    pilotAlarmOut = true;
+    return false;
+  }
+  if (eqMode == "MAN") return eqGenOnWeb;
+  if (!scheduleWindowActive) return false;
+  if (currentIntPpm >= MAX_INT_PPM) {
+    pilotAlarmOut = true;
+    return false;
+  }
+  if (currentIntPpm >= setpointParo) return false;
+  if (currentIntPpm > setpointMarcha && !eqGenOnWeb) return false;`
+        : (isExterior
+          ? `  // Control por sonda exterior (0 - 3.00 ppm)
+  if (currentExtPpm >= alarmParoO3 && alarmParoO3 > 0.0f) {
+    pilotAlarmOut = true;
+    return false;
+  }
+  if (eqMode == "MAN") return eqGenOnWeb;
+  if (!scheduleWindowActive) return false;
+  if (currentExtPpm >= setpointParo) return false;
+  if (currentExtPpm > setpointMarcha && !eqGenOnWeb) return false;`
+          : `  // Control por sonda interior (0 - 18.00 ppm)
+  if (currentIntPpm >= MAX_INT_PPM) {
+    pilotAlarmOut = true;
+    return false;
+  }
+  if (eqMode == "MAN") return eqGenOnWeb;
+  if (!scheduleWindowActive) return false;
+  if (currentIntPpm >= setpointParo) return false;
+  if (currentIntPpm > setpointMarcha && !eqGenOnWeb) return false;`);
+
+      const coverageCompute = isLilygo
+        ? `  int csq = modem.getSignalQuality();
+  int cov = (csq == 99 || csq < 0) ? 0 : constrain(map(csq, 0, 31, 0, 100), 0, 100);`
+        : `  long rssi = WiFi.RSSI();
+  int cov = constrain(map(rssi, -100, -45, 0, 100), 0, 100);`;
+
+      const telemetryFieldsBlock = isAmbas
+        ? `  float roundedExt = round(currentExtPpm * 100.0f) / 100.0f;
+  float roundedInt = round(currentIntPpm * 100.0f) / 100.0f;
+  docFields["extPpm"]["doubleValue"] = roundedExt;
+  docFields["intPpm"]["doubleValue"] = roundedInt;
+  docFields["lastComm"]["stringValue"] = formattedDateTime;
+  String updateMask = "online,coverage,genOn,pilotAlarm,lastComm,extPpm,intPpm,probes";`
+        : (isExterior
+          ? `  float roundedExt = round(currentExtPpm * 100.0f) / 100.0f;
+  docFields["extPpm"]["doubleValue"] = roundedExt;
+  docFields["lastComm"]["stringValue"] = formattedDateTime;
+  String updateMask = "online,coverage,genOn,pilotAlarm,lastComm,extPpm,probes";`
+          : `  float roundedInt = round(currentIntPpm * 100.0f) / 100.0f;
+  docFields["intPpm"]["doubleValue"] = roundedInt;
+  docFields["lastComm"]["stringValue"] = formattedDateTime;
+  String updateMask = "online,coverage,genOn,pilotAlarm,lastComm,intPpm,probes";`);
+
+      const probesLoopBlock = isAmbas
+        ? `      if (pType == "Exterior") {
+        pf["ppm"].clear();
+        pf["ppm"]["doubleValue"] = roundedExt;
+      } else if (pType == "Interior") {
+        pf["ppm"].clear();
+        pf["ppm"]["doubleValue"] = roundedInt;
+      }`
+        : (isExterior
+          ? `      if (pType == "Exterior") {
+        pf["ppm"].clear();
+        pf["ppm"]["doubleValue"] = roundedExt;
+      }`
+          : `      if (pType == "Interior") {
+        pf["ppm"].clear();
+        pf["ppm"]["doubleValue"] = roundedInt;
+      }`);
+
+      const serialSetupLines = isAmbas
+        ? `  Serial2.begin(9600, SERIAL_8N1, ZE14_1_RX_PIN, ZE14_1_TX_PIN);\n  SerialSonda2.begin(9600, SERIAL_8N1, ZE14_2_RX_PIN, ZE14_2_TX_PIN);`
+        : `  Serial2.begin(9600, SERIAL_8N1, ZE14_1_RX_PIN, ZE14_1_TX_PIN);`;
+
+      const setupNetworkInit = isLilygo
+        ? `  connectNetwork();
+  config.api_key = API_KEY;
+  fbdo.setGSMClient(&gsmClient, &modem, apn, gprsUser, gprsPass);`
+        : `  connectNetwork();
+  config.api_key = API_KEY;`;
+
+      const loopReconnectCheck = isLilygo
+        ? `    if (!modem.isGprsConnected()) { modem.gprsConnect(apn, gprsUser, gprsPass); return; }`
+        : `    if (WiFi.status() != WL_CONNECTED) { connectNetwork(); return; }`;
+
+      return `// =========================================================================
+// FIRMWARE LISTO PARA COMPILAR Y SUBIR - OZONO TRADE TECHNOLOGY
+// EQUIPO          : ${eqName}
+// N. SERIE        : ${serial}
+// CONTROLADOR     : ${isLilygo ? 'LILYGO T-Call A7670E (SIM 4G)' : 'ESP32 Estándar (Wi-Fi)'}
+// SONDAS          : ${probeSummaryText}
+// LIBRERÍAS       : Firebase ESP Client (Mobizt) + ArduinoJson v7${isLilygo ? ' + TinyGSM' : ''}
+// =========================================================================
+${boardPinsBlock}
+${extraSerialDecl}
+const bool          RELAY_ACTIVE_LOW = false;
+const float         MAX_EXT_PPM      = 3.00f;
+const float         MAX_INT_PPM      = 18.00f;
+const unsigned long SYNC_INTERVAL_MS = 5000UL;
+const unsigned long LOG_INTERVAL_MS  = 60000UL;
+
+${networkObjects}
+FirebaseData fbdo;
+FirebaseAuth auth;
+FirebaseConfig config;
+
+String targetDocId = "";
+float currentExtPpm = 0.0f;
+float currentIntPpm = 0.0f;
+String eqMode = "AUTO";
+bool eqGenOnWeb = false;
+bool eqPermitWeb = true;
+bool eqCycleActive = true;
+int eqCycleOnMin = 15;
+int eqCycleOffMin = 5;
+float setpointMarcha = ${defaultMarchaStr}f;
+float setpointParo   = ${defaultParoStr}f;
+float alarmParoO3    = ${defaultAlarmStr}f;
+bool scheduleWindowActive = true;
+bool lastLoggedGenState = false;
+bool hasLoggedOnce = false;
+unsigned long logCounter = 1;
+unsigned long lastSyncMillis = 0;
+unsigned long lastLogMillis = 0;
+unsigned long cycleStartMillis = 0;
+
+${connectFunction}
+
+int parseHHMMToMinutes(const String& hhmm) {
+  int colonIdx = hhmm.indexOf(':');
+  if (colonIdx < 0) return -1;
+  int h = hhmm.substring(0, colonIdx).toInt();
+  int m = hhmm.substring(colonIdx + 1).toInt();
+  if (h < 0 || h > 23 || m < 0 || m > 59) return -1;
+  return h * 60 + m;
+}
+
+bool isMinuteInWindow(int nowMin, const String& startHHMM, const String& endHHMM) {
+  int startMin = parseHHMMToMinutes(startHHMM);
+  int endMin   = parseHHMMToMinutes(endHHMM);
+  if (startMin < 0 || endMin < 0) return false;
+  if (startMin <= endMin) {
+    return (nowMin >= startMin && nowMin <= endMin);
+  }
+  return (nowMin >= startMin || nowMin <= endMin);
+}
+
+// Lectura protocolo UART Winsen ZE14-O3 (9 bytes: 0xFF 0x2A 0x03 ... resolución 0.01 ppm)
+float parseZE14Stream(Stream& port, float maxLimit, float previousValue) {
+  float value = previousValue;
+  while (port.available() >= 9) {
+    if (port.peek() != 0xFF) { port.read(); continue; }
+    uint8_t frame[9];
+    port.readBytes(frame, 9);
+    if (frame[0] == 0xFF && frame[1] == 0x2A) {
+      uint8_t sum = 0;
+      for (int i = 1; i <= 7; i++) sum += frame[i];
+      if ((uint8_t)((~sum) + 1) == frame[8]) {
+        uint16_t rawInt = ((uint16_t)frame[4] << 8) | frame[5];
+        float rawPpm = rawInt * 0.01f;
+        if (rawPpm >= 0.0f && rawPpm <= maxLimit) {
+          value = rawPpm;
+        }
+      }
+    }
+  }
+  return value;
+}
+
+${readSensorsBlock}
+
+void setPhysicalRelay(bool turnOn) {
+  digitalWrite(PIN_RELAY_GEN, (RELAY_ACTIVE_LOW ? !turnOn : turnOn) ? HIGH : LOW);
+}
+
+bool findEquipmentDocumentBySerial() {
+  FirebaseJson query;
+  query.set("structuredQuery/from/[0]/collectionId", "equipments");
+  query.set("structuredQuery/where/fieldFilter/field/fieldPath", "serial");
+  query.set("structuredQuery/where/fieldFilter/op", "EQUAL");
+  query.set("structuredQuery/where/fieldFilter/value/stringValue", DEVICE_SERIAL);
+  query.set("structuredQuery/limit", 1);
+
+  if (Firebase.Firestore.runQuery(&fbdo, FIREBASE_PROJECT_ID, "", "", &query)) {
+    JsonDocument doc;
+    if (deserializeJson(doc, fbdo.payload()) == DeserializationError::Ok) {
+      if (doc.is<JsonArray>() && doc.size() > 0 && doc[0]["document"]["name"]) {
+        String fullPath = doc[0]["document"]["name"].as<String>();
+        targetDocId = fullPath.substring(fullPath.lastIndexOf('/') + 1);
+        Serial.println("[Firestore] Documento vinculado ID: " + targetDocId);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void resolveActiveConsignaBlock(JsonArray blocks, int dayIdxLD, int nowMin) {
+  scheduleWindowActive = false;
+  if (blocks.isNull() || blocks.size() == 0) {
+    scheduleWindowActive = true;
+    return;
+  }
+
+  for (JsonVariant v : blocks) {
+    JsonObject bf = v["mapValue"]["fields"];
+    if (bf.isNull()) continue;
+
+    JsonArray daysArr = bf["days"]["arrayValue"]["values"];
+    bool dayEnabled = false;
+    if (!daysArr.isNull() && dayIdxLD >= 0 && dayIdxLD < (int)daysArr.size()) {
+      dayEnabled = daysArr[dayIdxLD]["booleanValue"] | false;
+    }
+    if (!dayEnabled) continue;
+
+    String hIni1 = bf["hIni1"]["stringValue"] | "00:00";
+    String hFin1 = bf["hFin1"]["stringValue"] | "23:59";
+    String hIni2 = bf["hIni2"]["stringValue"] | "00:00";
+    String hFin2 = bf["hFin2"]["stringValue"] | "23:59";
+
+    bool inW1 = isMinuteInWindow(nowMin, hIni1, hFin1);
+    bool inW2 = isMinuteInWindow(nowMin, hIni2, hFin2);
+
+    if (inW1 || inW2) {
+      scheduleWindowActive = true;
+      if (bf["marcha"]["stringValue"]) {
+        setpointMarcha = constrain(bf["marcha"]["stringValue"].as<String>().toFloat(), 0.0f, ${maxConsignaLimit});
+      }
+      if (bf["paro"]["stringValue"]) {
+        setpointParo = constrain(bf["paro"]["stringValue"].as<String>().toFloat(), 0.0f, ${maxConsignaLimit});
+      }
+      return;
+    }
+  }
+}
+
+void fetchWebCommandsAndConfig(JsonDocument& docFields, int dayIdxLD, int nowMin) {
+  String docPath = "equipments/" + targetDocId;
+  if (!Firebase.Firestore.getDocument(&fbdo, FIREBASE_PROJECT_ID, "", docPath.c_str())) return;
+
+  JsonDocument root;
+  if (deserializeJson(root, fbdo.payload()) != DeserializationError::Ok) return;
+
+  JsonObject fields = root["fields"];
+  if (fields.isNull()) return;
+  docFields.set(fields);
+
+  if (fields["mode"]["stringValue"]) eqMode = fields["mode"]["stringValue"].as<String>();
+  if (!fields["genOn"]["booleanValue"].isNull()) eqGenOnWeb = fields["genOn"]["booleanValue"].as<bool>();
+  if (!fields["permit"]["booleanValue"].isNull()) eqPermitWeb = fields["permit"]["booleanValue"].as<bool>();
+  if (!fields["cycleActive"]["booleanValue"].isNull()) eqCycleActive = fields["cycleActive"]["booleanValue"].as<bool>();
+  if (fields["cycleOn"]["integerValue"]) eqCycleOnMin = fields["cycleOn"]["integerValue"].as<String>().toInt();
+  if (fields["cycleOff"]["integerValue"]) eqCycleOffMin = fields["cycleOff"]["integerValue"].as<String>().toInt();
+
+  JsonArray blocks = fields["consignaBlocks"]["arrayValue"]["values"];
+  resolveActiveConsignaBlock(blocks, dayIdxLD, nowMin);
+
+  JsonObject pilotCfg = fields["pilotConfig"]["mapValue"]["fields"];
+  if (!pilotCfg.isNull() && pilotCfg["paroo3"]["stringValue"]) {
+    alarmParoO3 = constrain(pilotCfg["paroo3"]["stringValue"].as<String>().toFloat(), 0.0f, MAX_EXT_PPM);
+  }
+}
+
+bool evaluateGeneratorOutput(bool& pilotAlarmOut) {
+  pilotAlarmOut = false;
+  if (!eqPermitWeb) return false;
+${evaluateLogicBlock}
+  if (eqCycleActive && (eqCycleOnMin + eqCycleOffMin) > 0) {
+    unsigned long totalMs = (unsigned long)(eqCycleOnMin + eqCycleOffMin) * 60000UL;
+    unsigned long onMs    = (unsigned long)eqCycleOnMin * 60000UL;
+    return ((millis() - cycleStartMillis) % totalMs) < onMs;
+  }
+  return true;
+}
+
+void pushTelemetryToWeb(JsonDocument& docFields, bool actualGenState, bool pilotAlarm, const String& formattedDateTime, int cov) {
+  String docPath = "equipments/" + targetDocId;
+  docFields["online"]["booleanValue"] = true;
+  docFields["coverage"]["integerValue"] = String(cov);
+  docFields["genOn"]["booleanValue"] = actualGenState;
+  docFields["pilotAlarm"]["booleanValue"] = pilotAlarm;
+${telemetryFieldsBlock}
+
+  JsonArray probes = docFields["probes"]["arrayValue"]["values"];
+  if (!probes.isNull()) {
+    for (JsonVariant v : probes) {
+      JsonObject pf = v["mapValue"]["fields"];
+      if (!(pf["active"]["booleanValue"] | false)) continue;
+      String pType = pf["type"]["stringValue"] | "";
+${probesLoopBlock}
+    }
+  }
+  String jsonPayload;
+  JsonDocument wrapper;
+  wrapper["fields"] = docFields;
+  serializeJson(wrapper, jsonPayload);
+
+  FirebaseJson fbJson;
+  fbJson.setJsonData(jsonPayload);
+  Firebase.Firestore.patchDocument(&fbdo, FIREBASE_PROJECT_ID, "", docPath.c_str(), fbJson.raw(), updateMask.c_str());
+}
+
+void appendConstantLogEntry(bool actualGenState, bool pilotAlarm, const String& formattedDateTime, uint64_t epochMs, int cov, bool isEventChange) {
+  String logsCollectionPath = "equipments/" + targetDocId + "/logs";
+  FirebaseJson logDoc;
+  logDoc.set("fields/id/integerValue", String(logCounter++));
+  logDoc.set("fields/serial/stringValue", DEVICE_SERIAL);
+  logDoc.set("fields/tipo/stringValue", isEventChange ? "28" : "231");
+  logDoc.set("fields/descripcion/stringValue", isEventChange ? "Cambio estado generador" : "Reg. Periódico");
+  logDoc.set("fields/fecha/stringValue", formattedDateTime);
+  logDoc.set("fields/timestampMs/integerValue", String(epochMs));
+  logDoc.set("fields/coverage/integerValue", String(cov));
+  logDoc.set("fields/cob/integerValue", String(constrain((cov * 31) / 100, 0, 31)));
+  logDoc.set("fields/extPpm/doubleValue", round(currentExtPpm * 1000.0f) / 1000.0f);
+  logDoc.set("fields/intPpm/doubleValue", round(currentIntPpm * 1000.0f) / 1000.0f);
+  logDoc.set("fields/extActive/booleanValue", ${isExterior || isAmbas ? 'true' : 'false'});
+  logDoc.set("fields/intActive/booleanValue", ${!isExterior ? 'true' : 'false'});
+  logDoc.set("fields/mode/stringValue", eqMode);
+  logDoc.set("fields/genOn/booleanValue", actualGenState);
+  logDoc.set("fields/permit/booleanValue", eqPermitWeb);
+  logDoc.set("fields/pilotAlarm/booleanValue", pilotAlarm);
+
+  Firebase.Firestore.createDocument(&fbdo, FIREBASE_PROJECT_ID, "", logsCollectionPath.c_str(), logDoc.raw());
+}
+
+void setup() {
+  Serial.begin(115200);
+${serialSetupLines}
+  pinMode(PIN_RELAY_GEN, OUTPUT);
+  pinMode(PIN_PILOT_LED, OUTPUT);
+  setPhysicalRelay(false);
+  digitalWrite(PIN_PILOT_LED, LOW);
+
+${setupNetworkInit}
+  Firebase.signUp(&config, &auth, "", "");
+  Firebase.begin(&config, &auth);
+  Firebase.reconnectNetwork(true);
+
+  cycleStartMillis = millis();
+  findEquipmentDocumentBySerial();
+}
+
+void loop() {
+  readAllSensors();
+  if (millis() - lastSyncMillis >= SYNC_INTERVAL_MS) {
+    lastSyncMillis = millis();
+${loopReconnectCheck}
+    if (targetDocId == "" && !findEquipmentDocumentBySerial()) return;
+
+    int dayIdxLD = 0;
+    int nowMin = 0;
+    String formattedDateTime = "";
+    uint64_t epochMs = 0;
+    getCurrentDateTime(dayIdxLD, nowMin, formattedDateTime, epochMs);
+
+    JsonDocument docFields;
+    fetchWebCommandsAndConfig(docFields, dayIdxLD, nowMin);
+
+    bool pilotAlarm = false;
+    bool desiredGenState = evaluateGeneratorOutput(pilotAlarm);
+    setPhysicalRelay(desiredGenState);
+    digitalWrite(PIN_PILOT_LED, pilotAlarm ? HIGH : LOW);
+
+${coverageCompute}
+    pushTelemetryToWeb(docFields, desiredGenState, pilotAlarm, formattedDateTime, cov);
+
+    bool stateChanged = hasLoggedOnce && (desiredGenState != lastLoggedGenState);
+    bool intervalElapsed = !hasLoggedOnce || ((millis() - lastLogMillis) >= LOG_INTERVAL_MS);
+    if (intervalElapsed || stateChanged) {
+      lastLogMillis = millis();
+      hasLoggedOnce = true;
+      lastLoggedGenState = desiredGenState;
+      appendConstantLogEntry(desiredGenState, pilotAlarm, formattedDateTime, epochMs, cov, stateChanged);
+    }
+  }
+}`;
+    }
+
+    function openFirmwareModal(eqId) {
+      currentFwEquipment = equipments.find(e => e.id === Number(eqId)) || selectedEquipment;
+      if (!currentFwEquipment) return;
+
+      const probes = ensureEquipmentProbes(currentFwEquipment);
+      const hasActiveInterior = probes.some(p => p.active && p.type === 'Interior');
+      const hasActiveExterior = probes.some(p => p.active && p.type === 'Exterior');
+      const probeSelect = document.getElementById('fw-probe-location');
+      if (probeSelect) {
+        if (hasActiveExterior && hasActiveInterior) {
+          probeSelect.value = 'ambas';
+        } else if (hasActiveInterior) {
+          probeSelect.value = 'interior';
+        } else {
+          probeSelect.value = 'exterior';
+        }
+      }
+
+      document.getElementById('fw-modal-subtitle').textContent = `Equipo: ${currentFwEquipment.name} | N. Serie: ${currentFwEquipment.serial}`;
+      onFirmwareOptionsChange();
+      document.getElementById('modal-firmware').classList.add('open');
+    }
+
+    function closeFirmwareModal() {
+      document.getElementById('modal-firmware').classList.remove('open');
+    }
+
+    function onFirmwareOptionsChange() {
+      const boardType = document.getElementById('fw-board-type').value;
+      const probeLoc = document.getElementById('fw-probe-location').value;
+      const wifiBox = document.getElementById('fw-wifi-credentials');
+      const rangeBadge = document.getElementById('fw-range-badge');
+      const helperText = document.getElementById('fw-helper-text');
+      const pinoutBox = document.getElementById('fw-pinout-box');
+
+      if (pinoutBox) {
+        pinoutBox.innerHTML = getRecommendedPinoutSummary(boardType, probeLoc);
+      }
+
+      if (boardType === 'esp32_wifi') {
+        wifiBox.classList.remove('hidden');
+        helperText.innerHTML = 'El código ya lleva configurado el número de serie de este controlador, tus credenciales <strong>Wi-Fi</strong>, reloj <strong>NTP</strong> para consignas por días/horas, <strong>registros constantes en Firestore</strong> y sondas <strong>ZE14-O3</strong>. Solo tienes que copiarlo y pegarlo en <strong>Arduino IDE</strong>.';
+      } else {
+        wifiBox.classList.add('hidden');
+        helperText.innerHTML = 'El código ya lleva configurado el número de serie de este controlador, el APN <strong>"TM"</strong> (Things Mobile), hora de red para consignas por días/horas, <strong>registros constantes en Firestore</strong> y sondas <strong>ZE14-O3</strong>. Solo tienes que copiarlo y pegarlo en <strong>Arduino IDE</strong>.';
+      }
+
+      if (probeLoc === 'ambas') {
+        rangeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-indigo-950 text-indigo-300 border border-indigo-700';
+        rangeBadge.innerHTML = '<i class="fa-solid fa-layer-group"></i> 2 Sondas ZE14-O3: Exterior (0-3,00 ppm) + Interior (0-18,00 ppm)';
+      } else if (probeLoc === 'exterior') {
+        rangeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-cyan-950 text-cyan-300 border border-cyan-700';
+        rangeBadge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> 1 Sonda ZE14-O3 Exterior · Límite máx. 3,00 ppm';
+      } else {
+        rangeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-700';
+        rangeBadge.innerHTML = '<i class="fa-solid fa-gauge-high"></i> 1 Sonda ZE14-O3 Interior · Rango hasta 18,00 ppm';
+      }
+
+      refreshFirmwarePreview();
+    }
+
+    function refreshFirmwarePreview() {
+      if (!currentFwEquipment) return;
+      const boardType = document.getElementById('fw-board-type').value;
+      const probeLocation = document.getElementById('fw-probe-location').value;
+      const wifiSsid = document.getElementById('fw-wifi-ssid').value;
+      const wifiPass = document.getElementById('fw-wifi-pass').value;
+      document.getElementById('fw-code-output').value = buildControllerSketch(
+        currentFwEquipment,
+        boardType,
+        probeLocation,
+        wifiSsid,
+        wifiPass
+      );
+    }
+
+    async function copyFirmwareCode() {
+      const code = document.getElementById('fw-code-output').value;
+      await navigator.clipboard.writeText(code);
+      showToast('Código copiado. Pégalo en Arduino IDE y pulsa Subir.');
+    }
+
+    function downloadFirmwareFile() {
+      if (!currentFwEquipment) return;
+      const boardType = document.getElementById('fw-board-type').value;
+      const probeLocation = document.getElementById('fw-probe-location').value;
+      const boardTag = boardType === 'lilygo' ? 'LILYGO_SIM' : 'ESP32_WIFI';
+      const locTag = probeLocation === 'ambas' ? '2xZE14_EXT_INT' : (probeLocation === 'exterior' ? 'ZE14_EXT_3ppm' : 'ZE14_INT_18ppm');
+      const fileName = `Controlador_${currentFwEquipment.serial}_${boardTag}_${locTag}.ino`;
+
+      const code = document.getElementById('fw-code-output').value;
+      const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      showToast(`Archivo ${fileName} descargado`);
+    }
+
+    // 11. UTILIDADES
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.style.display = 'flex';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('footer-clock').textContent = now.toTimeString().split(' ')[0];
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Inicializar estado de acceso, listado y sincronización con Firestore
+    applyAuthGate();
+    navigateTo('list');
+    initCloudSync();
+  </script>
+</body>
+</html>
